@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bitácora de Turno — Control Centralizado</title>
+<style>
+  :root {
+    --azul:      #1a3a5c;
+    --azul-mid:  #2563a8;
+    --azul-claro:#e8f0fb;
+    --azul-borde:#b5d4f4;
+    --gris-bg:   #f4f6f9;
+    --gris-borde:#d0d5dd;
+    --gris-texto:#6b7280;
+    --texto:     #111827;
+    --blanco:    #ffffff;
+    --verde:     #15803d;
+    --verde-bg:  #dcfce7;
+    --rojo:      #991b1b;
+    --rojo-bg:   #fee2e2;
+    --amarillo:  #92400e;
+    --amarillo-bg:#fef3c7;
+    --radio:     8px;
+    --radio-lg:  12px;
+    --sombra:    0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+    --sombra-lg: 0 4px 16px rgba(0,0,0,.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    background: var(--gris-bg);
+    color: var(--texto);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--azul);
+    color: #fff;
+    padding: 0 2rem;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
+  }
+  header .brand { display: flex; align-items: center; gap: 12px; }
+  header .brand svg { width: 28px; height: 28px; opacity: .9; }
+  header .brand-text h1 { font-size: 16px; font-weight: 600; letter-spacing: .3px; }
+  header .brand-text p  { font-size: 11px; opacity: .65; margin-top: 1px; }
+  header .clock { font-size: 18px; font-weight: 300; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+
+  /* ── NAV TABS ── */
+  .tabs {
+    background: var(--blanco);
+    border-bottom: 1px solid var(--gris-borde);
+    display: flex;
+    gap: 0;
+    padding: 0 2rem;
+  }
+  .tab-btn {
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gris-texto);
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    cursor: pointer;
+    transition: all .15s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .tab-btn:hover { color: var(--azul-mid); }
+  .tab-btn.active { color: var(--azul-mid); border-bottom-color: var(--azul-mid); }
+  .tab-btn .badge {
+    background: var(--azul-claro);
+    color: var(--azul-mid);
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* ── MAIN ── */
+  main { padding: 2rem; max-width: 1200px; margin: 0 auto; }
+
+  .vista { display: none; }
+  .vista.activa { display: block; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    padding: 12px 20px;
+    border-radius: var(--radio-lg);
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all .25s ease;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--sombra-lg);
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.ok   { background: var(--verde-bg); color: var(--verde); border: 1px solid #86efac; }
+  #toast.err  { background: var(--rojo-bg);  color: var(--rojo);  border: 1px solid #fca5a5; }
+  #toast.warn { background: var(--amarillo-bg); color: var(--amarillo); border: 1px solid #fcd34d; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--blanco);
+    border: 1px solid var(--gris-borde);
+    border-radius: var(--radio-lg);
+    box-shadow: var(--sombra);
+  }
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--gris-borde);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .card-header h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card-body { padding: 20px; }
+
+  /* ── FORMULARIO ── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group.half { grid-column: span 2; }
+
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gris-texto);
+    text-transform: uppercase;
+    letter-spacing: .4px;
+  }
+  label .req { color: #e53e3e; margin-left: 2px; }
+
+  input, select, textarea {
+    border: 1px solid var(--gris-borde);
+    border-radius: var(--radio);
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--texto);
+    background: var(--blanco);
+    transition: border-color .15s, box-shadow .15s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--azul-mid);
+    box-shadow: 0 0 0 3px rgba(37,99,168,.12);
+  }
+  textarea { resize: vertical; min-height: 80px; }
+
+  .fecha-row { display: flex; align-items: center; gap: 10px; }
+  .fecha-row input[type="date"] { flex: 1; }
+  .toggle-manual {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--gris-texto);
+    cursor: pointer;
+    white-space: nowrap;
+    padding: 4px 0;
+  }
+  .toggle-manual input[type="checkbox"] { cursor: pointer; accent-color: var(--azul-mid); }
+
+  /* ── BOTONES ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border-radius: var(--radio);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    transition: all .15s;
+  }
+  .btn-primary { background: var(--azul-mid); color: #fff; }
+  .btn-primary:hover { background: var(--azul); }
+  .btn-secondary { background: var(--blanco); color: var(--texto); border: 1px solid var(--gris-borde); }
+  .btn-secondary:hover { background: var(--gris-bg); }
+  .btn-danger { background: var(--rojo-bg); color: var(--rojo); border: 1px solid #fca5a5; }
+  .btn-danger:hover { background: #fecaca; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-icon { padding: 6px; border-radius: var(--radio); }
+
+  .form-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    padding-top: 16px;
+    border-top: 1px solid var(--gris-borde);
+    margin-top: 4px;
+  }
+
+  /* ── ESTADO ARCHIVO ── */
+  .file-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radio);
+    font-size: 13px;
+    margin-bottom: 1.5rem;
+    border: 1px solid;
+  }
+  .file-status.ok     { background: var(--verde-bg); color: var(--verde); border-color: #86efac; }
+  .file-status.warn   { background: var(--amarillo-bg); color: var(--amarillo); border-color: #fcd34d; }
+  .file-status.err    { background: var(--rojo-bg); color: var(--rojo); border-color: #fca5a5; }
+  .file-status .dot   { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* ── BITÁCORA ── */
+  .barra-herramientas {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .barra-herramientas .filtros {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .barra-herramientas select,
+  .barra-herramientas input[type="date"] {
+    width: auto;
+    min-width: 130px;
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+  .barra-herramientas input[type="search"] {
+    min-width: 200px;
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+
+  .tabla-wrap { overflow-x: auto; margin-top: 16px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead th {
+    background: var(--gris-bg);
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    color: var(--gris-texto);
+    border-bottom: 1px solid var(--gris-borde);
+    white-space: nowrap;
+  }
+  tbody tr {
+    border-bottom: 1px solid #f0f0f0;
+    transition: background .1s;
+  }
+  tbody tr:hover { background: var(--azul-claro); }
+  tbody td {
+    padding: 10px 12px;
+    vertical-align: top;
+    max-width: 260px;
+  }
+  tbody td.wrap { white-space: normal; word-break: break-word; }
+  tbody td.nowrap { white-space: nowrap; }
+
+  .jornada-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .jornada-badge.diurno  { background: #fef9c3; color: #854d0e; }
+  .jornada-badge.nocturno{ background: #e0e7ff; color: #3730a3; }
+
+  .alarma-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    background: var(--rojo-bg);
+    color: var(--rojo);
+    font-weight: 500;
+  }
+
+  .td-acciones { display: flex; gap: 4px; white-space: nowrap; }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--gris-texto);
+  }
+  .empty-state svg { margin-bottom: 12px; opacity: .35; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.45);
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+  }
+  .modal-overlay.abierto { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--blanco);
+    border-radius: var(--radio-lg);
+    width: 100%;
+    max-width: 860px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--sombra-lg);
+    transform: translateY(16px);
+    transition: transform .2s;
+  }
+  .modal-overlay.abierto .modal { transform: translateY(0); }
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--gris-borde);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--blanco);
+    z-index: 10;
+  }
+  .modal-header h3 { font-size: 15px; font-weight: 600; }
+  .modal-body { padding: 20px; }
+  .modal-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--gris-borde);
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    position: sticky;
+    bottom: 0;
+    background: var(--blanco);
+  }
+
+  /* ── RESUMEN ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--blanco);
+    border: 1px solid var(--gris-borde);
+    border-radius: var(--radio-lg);
+    padding: 14px 16px;
+    box-shadow: var(--sombra);
+  }
+  .stat-card .num { font-size: 28px; font-weight: 600; color: var(--azul-mid); line-height: 1; margin-top: 4px; }
+  .stat-card .lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--gris-texto); letter-spacing: .4px; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--gris-borde); border-radius: 3px; }
+
+  .separator { height: 1px; background: var(--gris-borde); margin: 16px 0; }
+
+  @media print {
+    header, .tabs, .barra-herramientas, .td-acciones, .btn { display: none !important; }
+    .card { box-shadow: none; border: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <rect x="2" y="3" width="20" height="16" rx="2"/>
+      <path d="M8 21h8M12 17v4"/>
+      <path d="M6 8h4M6 12h8M6 16h5"/>
+      <circle cx="17" cy="10" r="2.5" stroke-width="1.5"/>
+      <path d="M19 12.5 21 14.5"/>
+    </svg>
+    <div class="brand-text">
+      <h1>Bitácora de Turno</h1>
+      <p>Control Centralizado · Hospital</p>
+    </div>
+  </div>
+  <div class="clock" id="reloj">--:--:--</div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="cambiarVista('formulario', this)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Nuevo Registro
+  </button>
+  <button class="tab-btn" onclick="cambiarVista('bitacora', this)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
+    Bitácora
+    <span class="badge" id="badge-total">0</span>
+  </button>
+  <button class="tab-btn" onclick="cambiarVista('resumen', this)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 4-6"/></svg>
+    Resumen
+  </button>
+  <button class="tab-btn" onclick="cambiarVista('config', this)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+    Configuración
+  </button>
+</div>
+
+<!-- MAIN -->
+<main>
+
+  <!-- ══════════════════════════════════════════
+       VISTA: FORMULARIO
+  ══════════════════════════════════════════ -->
+  <div class="vista activa" id="vista-formulario">
+
+    <div id="file-status-bar"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Nuevo Registro de Turno
+        </h2>
+        <span id="form-fecha-hora" style="font-size:12px; color:var(--gris-texto);"></span>
+      </div>
+      <div class="card-body">
+        <form id="form-registro" onsubmit="guardarRegistro(event)">
+          <div class="form-grid">
+
+            <!-- FECHA -->
+            <div class="form-group">
+              <label>Fecha <span class="req">*</span></label>
+              <div class="fecha-row">
+                <input type="date" id="campo-fecha" required>
+                <label class="toggle-manual">
+                  <input type="checkbox" id="check-manual" onchange="toggleFechaManual()">
+                  Manual
+                </label>
+              </div>
+            </div>
+
+            <!-- JORNADA -->
+            <div class="form-group">
+              <label>Jornada <span class="req">*</span></label>
+              <select id="campo-jornada" required>
+                <option value="">— Seleccionar —</option>
+                <option>Diurno</option>
+                <option>Nocturno</option>
+              </select>
+            </div>
+
+            <!-- OPERADOR -->
+            <div class="form-group">
+              <label>Operador <span class="req">*</span></label>
+              <select id="campo-operador" required>
+                <option value="">— Seleccionar —</option>
+              </select>
+            </div>
+
+            <!-- ESPECIALIDAD -->
+            <div class="form-group">
+              <label>Especialidad Técnica <span class="req">*</span></label>
+              <select id="campo-especialidad" required>
+                <option value="">— Seleccionar —</option>
+              </select>
+            </div>
+
+            <!-- EDIFICIO -->
+            <div class="form-group">
+              <label>Edificio <span class="req">*</span></label>
+              <select id="campo-edificio" required>
+                <option value="">— Seleccionar —</option>
+                <option>A</option><option>B</option><option>C</option>
+                <option>D</option><option>E</option><option>F</option>
+                <option>I</option><option>J</option><option>K</option>
+              </select>
+            </div>
+
+            <!-- PISO -->
+            <div class="form-group">
+              <label>Piso <span class="req">*</span></label>
+              <select id="campo-piso" required>
+                <option value="">— Seleccionar —</option>
+                <option>-1</option><option>1</option><option>2</option>
+                <option>3</option><option>4</option><option>5</option>
+                <option>6</option><option>Helipuerto</option>
+              </select>
+            </div>
+
+            <!-- TIPO ALARMA -->
+            <div class="form-group">
+              <label>Tipo de Alarma <em style="font-weight:400;font-style:normal;opacity:.6">(opcional)</em></label>
+              <select id="campo-alarma">
+                <option value="">— Sin alarma —</option>
+              </select>
+            </div>
+
+            <!-- SERVICIOS -->
+            <div class="form-group">
+              <label>Servicio <em style="font-weight:400;font-style:normal;opacity:.6">(opcional)</em></label>
+              <select id="campo-servicio">
+                <option value="">— Sin servicio —</option>
+              </select>
+            </div>
+
+            <!-- EVENTO -->
+            <div class="form-group full">
+              <label>Evento / Información <span class="req">*</span></label>
+              <textarea id="campo-evento" required placeholder="Describir el evento, actividad o novedad del turno…"></textarea>
+            </div>
+
+            <!-- FEEDBACK -->
+            <div class="form-group full">
+              <label>Feedback <em style="font-weight:400;font-style:normal;opacity:.6">(opcional)</em></label>
+              <textarea id="campo-feedback" placeholder="Observaciones adicionales, resultado o seguimiento…" style="min-height:60px;"></textarea>
+            </div>
+
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" onclick="limpiarFormulario()">Limpiar</button>
+            <button type="submit" class="btn btn-primary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg>
+              Guardar Registro
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div><!-- /vista-formulario -->
+
+
+  <!-- ══════════════════════════════════════════
+       VISTA: BITÁCORA
+  ══════════════════════════════════════════ -->
+  <div class="vista" id="vista-bitacora">
+
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="card-body" style="padding: 14px 20px;">
+        <div class="barra-herramientas">
+          <div class="filtros">
+            <input type="search" id="f-buscar" placeholder="🔍 Buscar en registros…" oninput="renderTabla()">
+            <input type="date" id="f-fecha-desde" onchange="renderTabla()" title="Desde">
+            <input type="date" id="f-fecha-hasta" onchange="renderTabla()" title="Hasta">
+            <select id="f-jornada" onchange="renderTabla()">
+              <option value="">Todas las jornadas</option>
+              <option>Diurno</option>
+              <option>Nocturno</option>
+            </select>
+            <select id="f-operador" onchange="renderTabla()">
+              <option value="">Todos los operadores</option>
+            </select>
+            <select id="f-especialidad" onchange="renderTabla()">
+              <option value="">Todas las especialidades</option>
+            </select>
+            <select id="f-edificio" onchange="renderTabla()">
+              <option value="">Todos los edificios</option>
+              <option>A</option><option>B</option><option>C</option>
+              <option>D</option><option>E</option><option>F</option>
+              <option>I</option><option>J</option><option>K</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" onclick="limpiarFiltros()">Limpiar filtros</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-shrink:0;">
+            <button class="btn btn-secondary btn-sm" onclick="exportarCSV()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Exportar CSV
+            </button>
+          </div>
+        </div>
+        <div style="font-size:12px; color:var(--gris-texto); margin-top:10px;" id="info-filtros"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabla-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px;">#</th>
+              <th>Fecha</th>
+              <th>Jornada</th>
+              <th>Edificio</th>
+              <th>Piso</th>
+              <th>Operador</th>
+              <th>Especialidad</th>
+              <th>Alarma</th>
+              <th>Servicio</th>
+              <th style="min-width:200px;">Evento / Información</th>
+              <th style="min-width:140px;">Feedback</th>
+              <th style="width:90px;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-body"></tbody>
+        </table>
+      </div>
+      <div id="empty-state-bitacora" class="empty-state" style="display:none;">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
+        <p style="font-weight:500; margin-bottom:4px;">Sin registros</p>
+        <p style="font-size:12px;">No hay entradas que coincidan con los filtros aplicados.</p>
+      </div>
+    </div>
+
+  </div><!-- /vista-bitacora -->
+
+
+  <!-- ══════════════════════════════════════════
+       VISTA: RESUMEN
+  ══════════════════════════════════════════ -->
+  <div class="vista" id="vista-resumen">
+    <div id="resumen-contenido"></div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════
+       VISTA: CONFIGURACIÓN
+  ══════════════════════════════════════════ -->
+  <div class="vista" id="vista-config">
+
+    <div class="card" style="margin-bottom:1.5rem;">
+      <div class="card-header">
+        <h2>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Archivo de Datos
+        </h2>
+      </div>
+      <div class="card-body">
+        <p style="color:var(--gris-texto); margin-bottom:16px; line-height:1.6;">
+          La bitácora se guarda en un archivo <strong>bitacora.json</strong> en tu PC. La primera vez debes seleccionar la carpeta donde guardar los datos. Luego la app usará esa carpeta automáticamente durante la sesión.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="inicializarArchivo()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Conectar / Cambiar carpeta
+          </button>
+          <button class="btn btn-secondary" onclick="exportarCSV()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            Exportar todo a CSV
+          </button>
+        </div>
+        <div id="config-file-status" style="margin-top:14px;"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1.5rem;">
+      <div class="card-header"><h2>Operadores</h2></div>
+      <div class="card-body">
+        <p style="color:var(--gris-texto); margin-bottom:12px; font-size:13px;">Nombres que aparecen en el desplegable de Operador.</p>
+        <div id="lista-operadores" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;"></div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="nuevo-operador" placeholder="Nombre del operador" style="max-width:260px;">
+          <button class="btn btn-secondary" onclick="agregarOperador()">Agregar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1.5rem;">
+      <div class="card-header"><h2>Especialidades Técnicas</h2></div>
+      <div class="card-body">
+        <div id="lista-especialidades" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;"></div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="nueva-especialidad" placeholder="Nueva especialidad" style="max-width:260px;">
+          <button class="btn btn-secondary" onclick="agregarEspecialidad()">Agregar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1.5rem;">
+      <div class="card-header"><h2>Tipos de Alarma</h2></div>
+      <div class="card-body">
+        <div id="lista-alarmas" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;"></div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="nueva-alarma" placeholder="Nuevo tipo de alarma" style="max-width:260px;">
+          <button class="btn btn-secondary" onclick="agregarAlarma()">Agregar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>Servicios del Hospital</h2></div>
+      <div class="card-body">
+        <div id="lista-servicios" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; max-height:300px; overflow-y:auto;"></div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="nuevo-servicio" placeholder="Nuevo servicio" style="max-width:260px;">
+          <button class="btn btn-secondary" onclick="agregarServicio()">Agregar</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /vista-config -->
+
+</main><!-- /main -->
+
+
+<!-- ══════════════════════════════════════════
+     MODAL EDITAR
+══════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <h3>Editar Registro</h3>
+      <button class="btn btn-secondary btn-icon" onclick="cerrarModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" id="modal-form-grid">
+        <!-- Generado dinámicamente -->
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarEdicion()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg>
+        Guardar cambios
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+
+<script>
+// ════════════════════════════════════════════
+// DATOS POR DEFECTO
+// ════════════════════════════════════════════
+const DEFAULTS = {
+  operadores: [
+    'Cristian Poblete','Guillermo Gonzales','Nicole Asenjo',
+    'Christian Caceres','Dangello Contreras','José Moscoso',
+    'Marco Irribarra','Renata González','Jorge Yañez','Nicolas Gonzalez'
+  ],
+  especialidades: [
+    'Equipos Eléctricos','Equipos Industriales','Corrientes Débiles',
+    'Servicios Generales','Climatización','Control Centralizado',
+    'Constructora San Jose (Garantía)'
+  ],
+  alarmas: [
+    'Incendio','Gases Clínicos','Metasys','Presión de Agua',
+    'Temperatura de Agua','Filtro de Umas','Chiller','Ascensor',
+    'UPS','Programación de Iluminaria','Otro'
+  ],
+  servicios: [
+    'Vestuario','Mantención Infraestructura','Bodega Abastecimiento Excluidos',
+    'Vestuarios (Gremios)','Jardín Infantil','Recepción y Extensión',
+    'Cuidados Paliativos CAE','Medicina Física y Rehabilitación',
+    'Farmacia Ambulatoria','Toma de Muestras','Apoyo Dirección OIRS y Participación Ciudadana',
+    'Administración CAE','Cafetería','Auditorio',
+    'Unidad de Emergencia Hospitalaria','Anatomía Patológica Área Fallecidos',
+    'Bodega Ropa Limpia','Bodega Ropa Sucia','Bodegas Abastecimiento',
+    'Central Alimentación','Sala REAS','Imageneología',
+    'Farmacia Hospital','Apoyo Dirección Gestión de Pacientes',
+    'Atención al Usuario OIRS/AUGE','SEDILE','Central Esterilización',
+    'Medicina Transfusional','Corta Estadía Infanto-Juvenil',
+    'Hospitalización Domiciliaria','Corta Estadía Adultos',
+    'Hospital de Día Psiquiátrico','Salud Mental',
+    'CAE Especialidades Pediátricas','CAE Odontología','CAE Especialidades Adultos',
+    'CAE Salud Mental PRAIS','CAE Especialidades Ginecología y Obstetricia',
+    'Administración CAE','CAE Especialidades Pediátricas',
+    'Partos','Pabellones y Cirugía Mayor Ambulatoria',
+    'Laboratorio Anatomía Patológica','Laboratorio',
+    'Hospitalización Pacientes Crítico Pediatría y Neonatología',
+    'Sala Ecuménica','Hospitalización Paciente Crítico Adulto',
+    'CAE Especialidades Diferenciadas y Procedimientos',
+    'Unidad Diálisis','Dirección','Comedor Personal',
+    'Subdirección Gestión de la Red',
+    'Subdirección Gestión Clínica Atención Cerrada',
+    'Apoyo Dirección','Control Centralizado','Recepción y Extensión',
+    'Subdirección Recursos Humanos','Subdirección Administrativa',
+    'Hospitalización Adulta Básica','Hospitalización Ginecología y Obstetricia',
+    'Hospitalización Pensionado','Hospitalización Pediátrica y Neonatología',
+    'Hospitalización Unidad Agudos Adulto Módulo A',
+    'Hospitalización Unidad Agudos Adulto Módulo B',
+    'Urgencias','Pisos Mecánicos'
+  ]
+};
+
+// ════════════════════════════════════════════
+// ESTADO DE LA APP
+// ════════════════════════════════════════════
+let registros = [];
+let config = { operadores: [...DEFAULTS.operadores], especialidades: [...DEFAULTS.especialidades], alarmas: [...DEFAULTS.alarmas], servicios: [...DEFAULTS.servicios] };
+let dirHandle = null;
+let editandoId = null;
+
+// ════════════════════════════════════════════
+// RELOJ
+// ════════════════════════════════════════════
+function tickReloj() {
+  const ahora = new Date();
+  document.getElementById('reloj').textContent = ahora.toLocaleTimeString('es-CL');
+  document.getElementById('form-fecha-hora').textContent =
+    ahora.toLocaleDateString('es-CL', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+}
+setInterval(tickReloj, 1000);
+tickReloj();
+
+// ════════════════════════════════════════════
+// FECHA
+// ════════════════════════════════════════════
+function fechaHoy() {
+  const h = new Date();
+  return `${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}-${String(h.getDate()).padStart(2,'0')}`;
+}
+
+function toggleFechaManual() {
+  const manual = document.getElementById('check-manual').checked;
+  const campo  = document.getElementById('campo-fecha');
+  campo.readOnly = !manual;
+  campo.style.background = manual ? '' : 'var(--azul-claro)';
+  if (!manual) campo.value = fechaHoy();
+}
+
+// ════════════════════════════════════════════
+// TABS
+// ════════════════════════════════════════════
+function cambiarVista(id, btn) {
+  document.querySelectorAll('.vista').forEach(v => v.classList.remove('activa'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('vista-'+id).classList.add('activa');
+  btn.classList.add('active');
+  if (id === 'bitacora') renderTabla();
+  if (id === 'resumen') renderResumen();
+  if (id === 'config') renderConfig();
+}
+
+// ════════════════════════════════════════════
+// FILE SYSTEM ACCESS API
+// ════════════════════════════════════════════
+const FILENAME = 'bitacora.json';
+
+async function inicializarArchivo() {
+  try {
+    dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    await cargarDesdeArchivo();
+    mostrarEstadoArchivo('ok', `Carpeta conectada. ${registros.length} registro(s) cargado(s).`);
+    toast('Archivo conectado correctamente', 'ok');
+    actualizarBadge();
+    poblarSelects();
+  } catch(e) {
+    if (e.name !== 'AbortError') toast('No se pudo conectar la carpeta', 'err');
+  }
+}
+
+async function cargarDesdeArchivo() {
+  if (!dirHandle) return;
+  try {
+    const fh = await dirHandle.getFileHandle(FILENAME, { create: false });
+    const file = await fh.getFile();
+    const text = await file.text();
+    const data = JSON.parse(text);
+    registros = data.registros || [];
+    if (data.config) config = { ...config, ...data.config };
+  } catch(e) {
+    registros = [];
+  }
+}
+
+async function guardarEnArchivo() {
+  if (!dirHandle) { toast('Conecta primero una carpeta en Configuración', 'warn'); return false; }
+  try {
+    const fh = await dirHandle.getFileHandle(FILENAME, { create: true });
+    const writable = await fh.createWritable();
+    await writable.write(JSON.stringify({ registros, config }, null, 2));
+    await writable.close();
+    return true;
+  } catch(e) {
+    toast('Error al guardar el archivo', 'err');
+    return false;
+  }
+}
+
+function mostrarEstadoArchivo(tipo, msg) {
+  const bar = document.getElementById('file-status-bar');
+  bar.innerHTML = `<div class="file-status ${tipo}"><div class="dot"></div>${msg}</div>`;
+  const cfgStatus = document.getElementById('config-file-status');
+  if (cfgStatus) cfgStatus.innerHTML = bar.innerHTML;
+}
+
+// ════════════════════════════════════════════
+// POBLAR SELECTS
+// ════════════════════════════════════════════
+function poblarSelect(id, lista, vacio = '') {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  const val = sel.value;
+  sel.innerHTML = `<option value="">${vacio || '— Seleccionar —'}</option>`;
+  lista.forEach(o => {
+    const opt = document.createElement('option');
+    opt.value = opt.textContent = o;
+    sel.appendChild(opt);
+  });
+  if (val) sel.value = val;
+}
+
+function poblarSelects() {
+  poblarSelect('campo-operador', config.operadores);
+  poblarSelect('campo-especialidad', config.especialidades);
+  poblarSelect('campo-alarma', config.alarmas, '— Sin alarma —');
+  poblarSelect('campo-servicio', config.servicios, '— Sin servicio —');
+
+  // Filtros bitácora
+  poblarSelect('f-operador', config.operadores, 'Todos los operadores');
+  poblarSelect('f-especialidad', config.especialidades, 'Todas las especialidades');
+}
+
+// ════════════════════════════════════════════
+// FORMULARIO — GUARDAR
+// ════════════════════════════════════════════
+function guardarRegistro(e) {
+  e.preventDefault();
+  if (!dirHandle) { toast('Conecta primero un archivo en Configuración → "Conectar carpeta"', 'warn'); return; }
+
+  const reg = {
+    id: Date.now(),
+    marcaTemporal: new Date().toISOString(),
+    fecha: document.getElementById('campo-fecha').value,
+    jornada: document.getElementById('campo-jornada').value,
+    edificio: document.getElementById('campo-edificio').value,
+    piso: document.getElementById('campo-piso').value,
+    operador: document.getElementById('campo-operador').value,
+    especialidad: document.getElementById('campo-especialidad').value,
+    evento: document.getElementById('campo-evento').value.trim(),
+    feedback: document.getElementById('campo-feedback').value.trim(),
+    alarma: document.getElementById('campo-alarma').value,
+    servicio: document.getElementById('campo-servicio').value,
+  };
+
+  registros.unshift(reg);
+
+  guardarEnArchivo().then(ok => {
+    if (ok) {
+      toast('Registro guardado correctamente', 'ok');
+      limpiarFormulario();
+      actualizarBadge();
+    } else {
+      registros.shift();
+    }
+  });
+}
+
+function limpiarFormulario() {
+  document.getElementById('form-registro').reset();
+  document.getElementById('check-manual').checked = false;
+  document.getElementById('campo-fecha').readOnly = false;
+  document.getElementById('campo-fecha').style.background = '';
+  document.getElementById('campo-fecha').value = fechaHoy();
+}
+
+// ════════════════════════════════════════════
+// BADGE
+// ════════════════════════════════════════════
+function actualizarBadge() {
+  document.getElementById('badge-total').textContent = registros.length;
+}
+
+// ════════════════════════════════════════════
+// TABLA BITÁCORA
+// ════════════════════════════════════════════
+function filtrarRegistros() {
+  const buscar = (document.getElementById('f-buscar').value || '').toLowerCase();
+  const desde  = document.getElementById('f-fecha-desde').value;
+  const hasta  = document.getElementById('f-fecha-hasta').value;
+  const jornada = document.getElementById('f-jornada').value;
+  const operador = document.getElementById('f-operador').value;
+  const especialidad = document.getElementById('f-especialidad').value;
+  const edificio = document.getElementById('f-edificio').value;
+
+  return registros.filter(r => {
+    if (desde && r.fecha < desde) return false;
+    if (hasta && r.fecha > hasta) return false;
+    if (jornada && r.jornada !== jornada) return false;
+    if (operador && r.operador !== operador) return false;
+    if (especialidad && r.especialidad !== especialidad) return false;
+    if (edificio && r.edificio !== edificio) return false;
+    if (buscar) {
+      const hay = [r.evento, r.feedback, r.operador, r.servicio, r.alarma, r.edificio, r.piso]
+        .join(' ').toLowerCase();
+      if (!hay.includes(buscar)) return false;
+    }
+    return true;
+  });
+}
+
+function renderTabla() {
+  const lista = filtrarRegistros();
+  const tbody = document.getElementById('tabla-body');
+  const empty = document.getElementById('empty-state-bitacora');
+
+  if (lista.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    tbody.innerHTML = lista.map((r, i) => `
+      <tr>
+        <td class="nowrap" style="color:var(--gris-texto);font-size:11px;">${registros.indexOf(r)+1}</td>
+        <td class="nowrap">${formatFecha(r.fecha)}</td>
+        <td class="nowrap">
+          <span class="jornada-badge ${r.jornada.toLowerCase()}">${r.jornada}</span>
+        </td>
+        <td class="nowrap" style="text-align:center;font-weight:600;">${r.edificio}</td>
+        <td class="nowrap" style="text-align:center;">${r.piso}</td>
+        <td class="nowrap">${esc(r.operador)}</td>
+        <td class="nowrap" style="font-size:12px;">${esc(r.especialidad)}</td>
+        <td class="nowrap">${r.alarma ? `<span class="alarma-badge">${esc(r.alarma)}</span>` : '<span style="color:var(--gris-borde)">—</span>'}</td>
+        <td style="font-size:12px; max-width:180px;" class="wrap">${esc(r.servicio) || '<span style="color:var(--gris-borde)">—</span>'}</td>
+        <td class="wrap">${esc(r.evento)}</td>
+        <td class="wrap" style="color:var(--gris-texto); font-size:12px;">${esc(r.feedback) || '—'}</td>
+        <td>
+          <div class="td-acciones">
+            <button class="btn btn-secondary btn-sm btn-icon" title="Editar" onclick="abrirEdicion(${r.id})">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button class="btn btn-danger btn-sm btn-icon" title="Eliminar" onclick="eliminarRegistro(${r.id})">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  document.getElementById('info-filtros').textContent =
+    `Mostrando ${lista.length} de ${registros.length} registro(s)`;
+}
+
+function limpiarFiltros() {
+  ['f-buscar','f-fecha-desde','f-fecha-hasta'].forEach(id => document.getElementById(id).value = '');
+  ['f-jornada','f-operador','f-especialidad','f-edificio'].forEach(id => document.getElementById(id).value = '');
+  renderTabla();
+}
+
+function formatFecha(f) {
+  if (!f) return '—';
+  const [y,m,d] = f.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ════════════════════════════════════════════
+// ELIMINAR
+// ════════════════════════════════════════════
+function eliminarRegistro(id) {
+  if (!confirm('¿Eliminar este registro permanentemente?')) return;
+  const idx = registros.findIndex(r => r.id === id);
+  if (idx === -1) return;
+  const backup = registros.splice(idx, 1)[0];
+  guardarEnArchivo().then(ok => {
+    if (ok) { toast('Registro eliminado', 'ok'); renderTabla(); actualizarBadge(); }
+    else { registros.splice(idx, 0, backup); }
+  });
+}
+
+// ════════════════════════════════════════════
+// EDICIÓN — MODAL
+// ════════════════════════════════════════════
+function optsEdificio(sel) {
+  return ['A','B','C','D','E','F','I','J','K'].map(e => `<option${sel===e?' selected':''}>${e}</option>`).join('');
+}
+function optsPiso(sel) {
+  return ['-1','1','2','3','4','5','6','Helipuerto'].map(e => `<option${sel===e?' selected':''}>${e}</option>`).join('');
+}
+function optsLista(lista, sel, vacio='') {
+  return `<option value="">${vacio}</option>` +
+    lista.map(e => `<option${sel===e?' selected':''}>${e}</option>`).join('');
+}
+
+function abrirEdicion(id) {
+  const r = registros.find(r => r.id === id);
+  if (!r) return;
+  editandoId = id;
+
+  document.getElementById('modal-form-grid').innerHTML = `
+    <div class="form-group">
+      <label>Fecha</label>
+      <input type="date" id="e-fecha" value="${r.fecha}">
+    </div>
+    <div class="form-group">
+      <label>Jornada</label>
+      <select id="e-jornada">
+        <option value="">— Seleccionar —</option>
+        <option${r.jornada==='Diurno'?' selected':''}>Diurno</option>
+        <option${r.jornada==='Nocturno'?' selected':''}>Nocturno</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Operador</label>
+      <select id="e-operador">${optsLista(config.operadores, r.operador)}</select>
+    </div>
+    <div class="form-group">
+      <label>Especialidad</label>
+      <select id="e-especialidad">${optsLista(config.especialidades, r.especialidad)}</select>
+    </div>
+    <div class="form-group">
+      <label>Edificio</label>
+      <select id="e-edificio"><option value="">—</option>${optsEdificio(r.edificio)}</select>
+    </div>
+    <div class="form-group">
+      <label>Piso</label>
+      <select id="e-piso"><option value="">—</option>${optsPiso(r.piso)}</select>
+    </div>
+    <div class="form-group">
+      <label>Tipo de Alarma</label>
+      <select id="e-alarma">${optsLista(config.alarmas, r.alarma, '— Sin alarma —')}</select>
+    </div>
+    <div class="form-group">
+      <label>Servicio</label>
+      <select id="e-servicio">${optsLista(config.servicios, r.servicio, '— Sin servicio —')}</select>
+    </div>
+    <div class="form-group full">
+      <label>Evento / Información</label>
+      <textarea id="e-evento">${esc(r.evento)}</textarea>
+    </div>
+    <div class="form-group full">
+      <label>Feedback</label>
+      <textarea id="e-feedback" style="min-height:60px;">${esc(r.feedback)}</textarea>
+    </div>
+  `;
+
+  document.getElementById('modal-overlay').classList.add('abierto');
+}
+
+function cerrarModal() {
+  document.getElementById('modal-overlay').classList.remove('abierto');
+  editandoId = null;
+}
+
+function guardarEdicion() {
+  const r = registros.find(r => r.id === editandoId);
+  if (!r) return;
+  const backup = { ...r };
+
+  r.fecha        = document.getElementById('e-fecha').value;
+  r.jornada      = document.getElementById('e-jornada').value;
+  r.operador     = document.getElementById('e-operador').value;
+  r.especialidad = document.getElementById('e-especialidad').value;
+  r.edificio     = document.getElementById('e-edificio').value;
+  r.piso         = document.getElementById('e-piso').value;
+  r.alarma       = document.getElementById('e-alarma').value;
+  r.servicio     = document.getElementById('e-servicio').value;
+  r.evento       = document.getElementById('e-evento').value.trim();
+  r.feedback     = document.getElementById('e-feedback').value.trim();
+  r.editadoEn    = new Date().toISOString();
+
+  guardarEnArchivo().then(ok => {
+    if (ok) {
+      toast('Registro actualizado', 'ok');
+      cerrarModal();
+      renderTabla();
+    } else {
+      Object.assign(r, backup);
+    }
+  });
+}
+
+// Cerrar modal con Escape
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) cerrarModal();
+});
+
+// ════════════════════════════════════════════
+// EXPORTAR CSV
+// ════════════════════════════════════════════
+function exportarCSV() {
+  const lista = filtrarRegistros();
+  if (lista.length === 0) { toast('No hay registros para exportar', 'warn'); return; }
+
+  const cols = ['Marca Temporal','Fecha','Jornada','Edificio','Piso','Operador',
+    'Especialidad Técnica','Evento / Información','Feedback','Tipo de Alarma','Servicio'];
+
+  const csvRows = [cols.map(c => `"${c}"`).join(',')];
+  lista.forEach(r => {
+    csvRows.push([
+      r.marcaTemporal, formatFecha(r.fecha), r.jornada, r.edificio, r.piso,
+      r.operador, r.especialidad, r.evento, r.feedback, r.alarma, r.servicio
+    ].map(v => `"${(v||'').replace(/"/g,'""')}"`).join(','));
+  });
+
+  const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const hoy = fechaHoy().replace(/-/g,'');
+  a.href = url;
+  a.download = `bitacora_${hoy}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast(`${lista.length} registro(s) exportados`, 'ok');
+}
+
+// ════════════════════════════════════════════
+// RESUMEN
+// ════════════════════════════════════════════
+function renderResumen() {
+  const total = registros.length;
+  const hoy = fechaHoy();
+  const hoyCount = registros.filter(r => r.fecha === hoy).length;
+  const alarmasCount = registros.filter(r => r.alarma).length;
+
+  const contarPor = campo => {
+    const m = {};
+    registros.forEach(r => { const v = r[campo]; if (v) m[v] = (m[v]||0)+1; });
+    return Object.entries(m).sort((a,b) => b[1]-a[1]);
+  };
+
+  const operadoresTop = contarPor('operador').slice(0,5);
+  const alarmasTop    = contarPor('alarma').slice(0,5);
+  const especialTop   = contarPor('especialidad').slice(0,5);
+  const edificioTop   = contarPor('edificio');
+
+  const barChart = (datos, max) => datos.map(([k,v]) => `
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+      <div style="min-width:160px; font-size:12px; color:var(--texto); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(k)}">${esc(k)}</div>
+      <div style="flex:1; background:var(--gris-bg); border-radius:4px; height:18px; overflow:hidden;">
+        <div style="width:${Math.round(v/max*100)}%; background:var(--azul-mid); height:100%; border-radius:4px; transition:width .4s;"></div>
+      </div>
+      <div style="min-width:28px; text-align:right; font-size:12px; font-weight:600; color:var(--azul-mid);">${v}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('resumen-contenido').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card"><div class="lbl">Total Registros</div><div class="num">${total}</div></div>
+      <div class="stat-card"><div class="lbl">Hoy</div><div class="num">${hoyCount}</div></div>
+      <div class="stat-card"><div class="lbl">Con Alarma</div><div class="num">${alarmasCount}</div></div>
+      <div class="stat-card"><div class="lbl">Sin Alarma</div><div class="num">${total - alarmasCount}</div></div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
+
+      <div class="card">
+        <div class="card-header"><h2>Por Operador</h2></div>
+        <div class="card-body">
+          ${operadoresTop.length ? barChart(operadoresTop, operadoresTop[0][1]) : '<p style="color:var(--gris-texto)">Sin datos</p>'}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>Por Especialidad</h2></div>
+        <div class="card-body">
+          ${especialTop.length ? barChart(especialTop, especialTop[0][1]) : '<p style="color:var(--gris-texto)">Sin datos</p>'}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>Por Tipo de Alarma</h2></div>
+        <div class="card-body">
+          ${alarmasTop.length ? barChart(alarmasTop, alarmasTop[0][1]) : '<p style="color:var(--gris-texto)">Sin alarmas registradas</p>'}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>Por Edificio</h2></div>
+        <div class="card-body">
+          ${edificioTop.length ? barChart(edificioTop, edificioTop[0][1]) : '<p style="color:var(--gris-texto)">Sin datos</p>'}
+        </div>
+      </div>
+
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════
+// CONFIGURACIÓN
+// ════════════════════════════════════════════
+function renderConfig() {
+  renderListaConfig('lista-operadores',     config.operadores,    'quitarOperador');
+  renderListaConfig('lista-especialidades', config.especialidades,'quitarEspecialidad');
+  renderListaConfig('lista-alarmas',        config.alarmas,       'quitarAlarma');
+  renderListaConfig('lista-servicios',      config.servicios,     'quitarServicio');
+}
+
+function renderListaConfig(contenedorId, lista, fnQuitar) {
+  const c = document.getElementById(contenedorId);
+  if (!c) return;
+  c.innerHTML = lista.map((item, i) => `
+    <div style="display:inline-flex; align-items:center; gap:4px; background:var(--azul-claro); border:1px solid var(--azul-borde); border-radius:999px; padding:3px 10px 3px 12px; font-size:12px; color:var(--azul);">
+      ${esc(item)}
+      <button onclick="${fnQuitar}(${i})" style="background:none;border:none;cursor:pointer;color:var(--azul-mid);padding:0;line-height:1;font-size:14px;margin-left:2px;">×</button>
+    </div>
+  `).join('');
+}
+
+async function guardarConfig() {
+  await guardarEnArchivo();
+  poblarSelects();
+  renderConfig();
+}
+
+function agregarOperador() {
+  const inp = document.getElementById('nuevo-operador');
+  const v = inp.value.trim();
+  if (!v) return;
+  config.operadores.push(v);
+  inp.value = '';
+  guardarConfig();
+}
+function quitarOperador(i) {
+  config.operadores.splice(i, 1);
+  guardarConfig();
+}
+function agregarEspecialidad() {
+  const inp = document.getElementById('nueva-especialidad');
+  const v = inp.value.trim();
+  if (!v) return;
+  config.especialidades.push(v);
+  inp.value = '';
+  guardarConfig();
+}
+function quitarEspecialidad(i) {
+  config.especialidades.splice(i, 1);
+  guardarConfig();
+}
+function agregarAlarma() {
+  const inp = document.getElementById('nueva-alarma');
+  const v = inp.value.trim();
+  if (!v) return;
+  config.alarmas.push(v);
+  inp.value = '';
+  guardarConfig();
+}
+function quitarAlarma(i) {
+  config.alarmas.splice(i, 1);
+  guardarConfig();
+}
+function agregarServicio() {
+  const inp = document.getElementById('nuevo-servicio');
+  const v = inp.value.trim();
+  if (!v) return;
+  config.servicios.push(v);
+  inp.value = '';
+  guardarConfig();
+}
+function quitarServicio(i) {
+  config.servicios.splice(i, 1);
+  guardarConfig();
+}
+
+// Enter en inputs de config
+['nuevo-operador','nueva-especialidad','nueva-alarma','nuevo-servicio'].forEach(id => {
+  document.getElementById(id)?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const fn = { 'nuevo-operador': agregarOperador, 'nueva-especialidad': agregarEspecialidad,
+        'nueva-alarma': agregarAlarma, 'nuevo-servicio': agregarServicio };
+      fn[id]?.();
+    }
+  });
+});
+
+// ════════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════════
+let toastTimer = null;
+function toast(msg, tipo = 'ok') {
+  const el = document.getElementById('toast');
+  const icons = { ok: '✓', err: '✕', warn: '⚠' };
+  el.innerHTML = `<span>${icons[tipo]||'ℹ'}</span> ${msg}`;
+  el.className = `show ${tipo}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+(function init() {
+  document.getElementById('campo-fecha').value = fechaHoy();
+  document.getElementById('campo-fecha').readOnly = false;
+  poblarSelects();
+  actualizarBadge();
+
+  if (!window.showDirectoryPicker) {
+    mostrarEstadoArchivo('err',
+      'Tu navegador no soporta la File System Access API. Usa Chrome o Edge versión 86+.');
+  } else {
+    mostrarEstadoArchivo('warn',
+      'Sin carpeta conectada. Ve a Configuración y haz clic en "Conectar carpeta" para iniciar.');
+  }
+})();
+</script>
+</body>
+</html>
