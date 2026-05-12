@@ -1,1432 +1,1849 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bitácora de Turno — Control Centralizado</title>
-<style>
-  :root {
-    --azul:      #1a3a5c;
-    --azul-mid:  #2563a8;
-    --azul-claro:#e8f0fb;
-    --azul-borde:#b5d4f4;
-    --gris-bg:   #f4f6f9;
-    --gris-borde:#d0d5dd;
-    --gris-texto:#6b7280;
-    --texto:     #111827;
-    --blanco:    #ffffff;
-    --verde:     #15803d;
-    --verde-bg:  #dcfce7;
-    --rojo:      #991b1b;
-    --rojo-bg:   #fee2e2;
-    --amarillo:  #92400e;
-    --amarillo-bg:#fef3c7;
-    --radio:     8px;
-    --radio-lg:  12px;
-    --sombra:    0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
-    --sombra-lg: 0 4px 16px rgba(0,0,0,.10);
-  }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bitácora de Turno — Control Centralizado</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --azul: #0f2744;
+      --azul-mid: #1d4ed8;
+      --azul-hover: #1e40af;
+      --azul-claro: #eff6ff;
+      --azul-borde: #bfdbfe;
+      --gris-bg: #f8fafc;
+      --gris-borde: #e2e8f0;
+      --gris-muted: #94a3b8;
+      --texto: #0f172a;
+      --texto-sec: #475569;
+      --blanco: #ffffff;
+      --verde: #15803d;
+      --verde-bg: #f0fdf4;
+      --verde-b: #86efac;
+      --rojo: #b91c1c;
+      --rojo-bg: #fef2f2;
+      --rojo-b: #fca5a5;
+      --ambar: #92400e;
+      --ambar-bg: #fffbeb;
+      --ambar-b: #fcd34d;
+      --radio: 10px;
+      --radio-lg: 14px;
+      --radio-xl: 20px;
+      --mono: 'DM Mono', monospace;
+    }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-  body {
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    font-size: 14px;
-    background: var(--gris-bg);
-    color: var(--texto);
-    min-height: 100vh;
-  }
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: 14px;
+      background: var(--gris-bg);
+      color: var(--texto);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
 
-  /* ── HEADER ── */
-  header {
-    background: var(--azul);
-    color: #fff;
-    padding: 0 2rem;
-    height: 60px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    box-shadow: 0 2px 8px rgba(0,0,0,.2);
-  }
-  header .brand { display: flex; align-items: center; gap: 12px; }
-  header .brand svg { width: 28px; height: 28px; opacity: .9; }
-  header .brand-text h1 { font-size: 16px; font-weight: 600; letter-spacing: .3px; }
-  header .brand-text p  { font-size: 11px; opacity: .65; margin-top: 1px; }
-  header .clock { font-size: 18px; font-weight: 300; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+    /* ─── HEADER ─── */
+    header {
+      background: var(--azul);
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 200;
+    }
 
-  /* ── NAV TABS ── */
-  .tabs {
-    background: var(--blanco);
-    border-bottom: 1px solid var(--gris-borde);
-    display: flex;
-    gap: 0;
-    padding: 0 2rem;
-  }
-  .tab-btn {
-    padding: 12px 20px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--gris-texto);
-    border: none;
-    border-bottom: 2px solid transparent;
-    background: none;
-    cursor: pointer;
-    transition: all .15s;
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-  .tab-btn:hover { color: var(--azul-mid); }
-  .tab-btn.active { color: var(--azul-mid); border-bottom-color: var(--azul-mid); }
-  .tab-btn .badge {
-    background: var(--azul-claro);
-    color: var(--azul-mid);
-    border-radius: 999px;
-    padding: 1px 7px;
-    font-size: 11px;
-    font-weight: 600;
-  }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
 
-  /* ── MAIN ── */
-  main { padding: 2rem; max-width: 1200px; margin: 0 auto; }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      background: rgba(255, 255, 255, .12);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
 
-  .vista { display: none; }
-  .vista.activa { display: block; }
+    .brand-icon svg {
+      width: 18px;
+      height: 18px;
+      stroke: #fff;
+    }
 
-  /* ── TOAST ── */
-  #toast {
-    position: fixed;
-    bottom: 2rem;
-    right: 2rem;
-    padding: 12px 20px;
-    border-radius: var(--radio-lg);
-    font-size: 13px;
-    font-weight: 500;
-    z-index: 9999;
-    opacity: 0;
-    transform: translateY(8px);
-    transition: all .25s ease;
-    pointer-events: none;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: var(--sombra-lg);
-  }
-  #toast.show { opacity: 1; transform: translateY(0); }
-  #toast.ok   { background: var(--verde-bg); color: var(--verde); border: 1px solid #86efac; }
-  #toast.err  { background: var(--rojo-bg);  color: var(--rojo);  border: 1px solid #fca5a5; }
-  #toast.warn { background: var(--amarillo-bg); color: var(--amarillo); border: 1px solid #fcd34d; }
+    .brand-text h1 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      letter-spacing: .2px;
+    }
 
-  /* ── CARD ── */
-  .card {
-    background: var(--blanco);
-    border: 1px solid var(--gris-borde);
-    border-radius: var(--radio-lg);
-    box-shadow: var(--sombra);
-  }
-  .card-header {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--gris-borde);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .card-header h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  .card-body { padding: 20px; }
+    .brand-text p {
+      font-size: 11px;
+      color: rgba(255, 255, 255, .5);
+      margin-top: 1px;
+    }
 
-  /* ── FORMULARIO ── */
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 16px;
-  }
-  .form-group { display: flex; flex-direction: column; gap: 5px; }
-  .form-group.full { grid-column: 1 / -1; }
-  .form-group.half { grid-column: span 2; }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
 
-  label {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--gris-texto);
-    text-transform: uppercase;
-    letter-spacing: .4px;
-  }
-  label .req { color: #e53e3e; margin-left: 2px; }
+    .clock {
+      font-family: var(--mono);
+      font-size: 14px;
+      color: rgba(255, 255, 255, .7);
+      letter-spacing: 1px;
+    }
 
-  input, select, textarea {
-    border: 1px solid var(--gris-borde);
-    border-radius: var(--radio);
-    padding: 9px 12px;
-    font-size: 14px;
-    font-family: inherit;
-    color: var(--texto);
-    background: var(--blanco);
-    transition: border-color .15s, box-shadow .15s;
-    width: 100%;
-  }
-  input:focus, select:focus, textarea:focus {
-    outline: none;
-    border-color: var(--azul-mid);
-    box-shadow: 0 0 0 3px rgba(37,99,168,.12);
-  }
-  textarea { resize: vertical; min-height: 80px; }
+    .auth-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, .2);
+      background: rgba(255, 255, 255, .1);
+      color: #fff;
+      transition: background .15s;
+    }
 
-  .fecha-row { display: flex; align-items: center; gap: 10px; }
-  .fecha-row input[type="date"] { flex: 1; }
-  .toggle-manual {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--gris-texto);
-    cursor: pointer;
-    white-space: nowrap;
-    padding: 4px 0;
-  }
-  .toggle-manual input[type="checkbox"] { cursor: pointer; accent-color: var(--azul-mid); }
+    .auth-btn:hover {
+      background: rgba(255, 255, 255, .18);
+    }
 
-  /* ── BOTONES ── */
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 9px 18px;
-    border-radius: var(--radio);
-    font-size: 13px;
-    font-weight: 500;
-    font-family: inherit;
-    cursor: pointer;
-    border: none;
-    transition: all .15s;
-  }
-  .btn-primary { background: var(--azul-mid); color: #fff; }
-  .btn-primary:hover { background: var(--azul); }
-  .btn-secondary { background: var(--blanco); color: var(--texto); border: 1px solid var(--gris-borde); }
-  .btn-secondary:hover { background: var(--gris-bg); }
-  .btn-danger { background: var(--rojo-bg); color: var(--rojo); border: 1px solid #fca5a5; }
-  .btn-danger:hover { background: #fecaca; }
-  .btn-sm { padding: 5px 10px; font-size: 12px; }
-  .btn-icon { padding: 6px; border-radius: var(--radio); }
+    .auth-btn svg {
+      width: 14px;
+      height: 14px;
+    }
 
-  .form-actions {
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
-    padding-top: 16px;
-    border-top: 1px solid var(--gris-borde);
-    margin-top: 4px;
-  }
+    .auth-btn.conectado {
+      border-color: #86efac;
+      color: #bbf7d0;
+      background: rgba(134, 239, 172, .1);
+    }
 
-  /* ── ESTADO ARCHIVO ── */
-  .file-status {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    border-radius: var(--radio);
-    font-size: 13px;
-    margin-bottom: 1.5rem;
-    border: 1px solid;
-  }
-  .file-status.ok     { background: var(--verde-bg); color: var(--verde); border-color: #86efac; }
-  .file-status.warn   { background: var(--amarillo-bg); color: var(--amarillo); border-color: #fcd34d; }
-  .file-status.err    { background: var(--rojo-bg); color: var(--rojo); border-color: #fca5a5; }
-  .file-status .dot   { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    /* ─── TABS ─── */
+    .tabs {
+      background: var(--blanco);
+      border-bottom: 1px solid var(--gris-borde);
+      padding: 0 1.75rem;
+      display: flex;
+      gap: 2px;
+    }
 
-  /* ── BITÁCORA ── */
-  .barra-herramientas {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .barra-herramientas .filtros {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    flex: 1;
-  }
-  .barra-herramientas select,
-  .barra-herramientas input[type="date"] {
-    width: auto;
-    min-width: 130px;
-    font-size: 13px;
-    padding: 7px 10px;
-  }
-  .barra-herramientas input[type="search"] {
-    min-width: 200px;
-    font-size: 13px;
-    padding: 7px 10px;
-  }
+    .tab {
+      padding: 13px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--gris-muted);
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: none;
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: inherit;
+    }
 
-  .tabla-wrap { overflow-x: auto; margin-top: 16px; }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-  thead th {
-    background: var(--gris-bg);
-    padding: 10px 12px;
-    text-align: left;
-    font-weight: 600;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: .4px;
-    color: var(--gris-texto);
-    border-bottom: 1px solid var(--gris-borde);
-    white-space: nowrap;
-  }
-  tbody tr {
-    border-bottom: 1px solid #f0f0f0;
-    transition: background .1s;
-  }
-  tbody tr:hover { background: var(--azul-claro); }
-  tbody td {
-    padding: 10px 12px;
-    vertical-align: top;
-    max-width: 260px;
-  }
-  tbody td.wrap { white-space: normal; word-break: break-word; }
-  tbody td.nowrap { white-space: nowrap; }
+    .tab:hover {
+      color: var(--texto-sec);
+    }
 
-  .jornada-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .jornada-badge.diurno  { background: #fef9c3; color: #854d0e; }
-  .jornada-badge.nocturno{ background: #e0e7ff; color: #3730a3; }
+    .tab.activo {
+      color: var(--azul-mid);
+      border-bottom-color: var(--azul-mid);
+    }
 
-  .alarma-badge {
-    display: inline-block;
-    padding: 2px 7px;
-    border-radius: 4px;
-    font-size: 11px;
-    background: var(--rojo-bg);
-    color: var(--rojo);
-    font-weight: 500;
-  }
+    .tab .cnt {
+      background: var(--azul-claro);
+      color: var(--azul-mid);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--mono);
+    }
 
-  .td-acciones { display: flex; gap: 4px; white-space: nowrap; }
+    /* ─── MAIN ─── */
+    main {
+      padding: 1.75rem;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
 
-  .empty-state {
-    text-align: center;
-    padding: 3rem;
-    color: var(--gris-texto);
-  }
-  .empty-state svg { margin-bottom: 12px; opacity: .35; }
+    .vista {
+      display: none;
+    }
 
-  /* ── MODAL ── */
-  .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,.45);
-    z-index: 500;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity .2s;
-  }
-  .modal-overlay.abierto { opacity: 1; pointer-events: all; }
-  .modal {
-    background: var(--blanco);
-    border-radius: var(--radio-lg);
-    width: 100%;
-    max-width: 860px;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: var(--sombra-lg);
-    transform: translateY(16px);
-    transition: transform .2s;
-  }
-  .modal-overlay.abierto .modal { transform: translateY(0); }
-  .modal-header {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--gris-borde);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: sticky;
-    top: 0;
-    background: var(--blanco);
-    z-index: 10;
-  }
-  .modal-header h3 { font-size: 15px; font-weight: 600; }
-  .modal-body { padding: 20px; }
-  .modal-footer {
-    padding: 14px 20px;
-    border-top: 1px solid var(--gris-borde);
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
-    position: sticky;
-    bottom: 0;
-    background: var(--blanco);
-  }
+    .vista.activo {
+      display: block;
+    }
 
-  /* ── RESUMEN ── */
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 12px;
-    margin-bottom: 1.5rem;
-  }
-  .stat-card {
-    background: var(--blanco);
-    border: 1px solid var(--gris-borde);
-    border-radius: var(--radio-lg);
-    padding: 14px 16px;
-    box-shadow: var(--sombra);
-  }
-  .stat-card .num { font-size: 28px; font-weight: 600; color: var(--azul-mid); line-height: 1; margin-top: 4px; }
-  .stat-card .lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--gris-texto); letter-spacing: .4px; }
+    /* ─── ALERT / STATUS ─── */
+    .alert {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radio);
+      font-size: 13px;
+      margin-bottom: 1.25rem;
+      border: 1px solid;
+    }
 
-  /* ── SCROLLBAR ── */
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--gris-borde); border-radius: 3px; }
+    .alert .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
 
-  .separator { height: 1px; background: var(--gris-borde); margin: 16px 0; }
+    .alert.ok {
+      background: var(--verde-bg);
+      color: var(--verde);
+      border-color: var(--verde-b);
+    }
 
-  @media print {
-    header, .tabs, .barra-herramientas, .td-acciones, .btn { display: none !important; }
-    .card { box-shadow: none; border: none; }
-  }
-</style>
+    .alert.warn {
+      background: var(--ambar-bg);
+      color: var(--ambar);
+      border-color: var(--ambar-b);
+    }
+
+    .alert.err {
+      background: var(--rojo-bg);
+      color: var(--rojo);
+      border-color: var(--rojo-b);
+    }
+
+    /* ─── CARD ─── */
+    .card {
+      background: var(--blanco);
+      border: 1px solid var(--gris-borde);
+      border-radius: var(--radio-lg);
+      overflow: hidden;
+    }
+
+    .card+.card {
+      margin-top: 1rem;
+    }
+
+    .card-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--gris-borde);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-head h2 {
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--texto);
+    }
+
+    .card-head h2 svg {
+      width: 15px;
+      height: 15px;
+      stroke: var(--azul-mid);
+    }
+
+    .card-body {
+      padding: 20px;
+    }
+
+    /* ─── FORM ─── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .fg {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .fg.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gris-muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    label .req {
+      color: #ef4444;
+      margin-left: 2px;
+    }
+
+    input,
+    select,
+    textarea {
+      border: 1px solid var(--gris-borde);
+      border-radius: var(--radio);
+      padding: 8px 11px;
+      font-size: 13.5px;
+      font-family: inherit;
+      color: var(--texto);
+      background: var(--blanco);
+      transition: border-color .15s, box-shadow .15s;
+      width: 100%;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--azul-mid);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, .1);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 78px;
+      line-height: 1.6;
+    }
+
+    input[readonly] {
+      background: var(--azul-claro);
+      color: var(--azul-hover);
+    }
+
+    .fecha-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .fecha-row input {
+      flex: 1;
+    }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--gris-muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toggle input {
+      width: auto;
+      cursor: pointer;
+      accent-color: var(--azul-mid);
+    }
+
+    /* ─── BOTONES ─── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: var(--radio);
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+
+    .btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      background: var(--azul-mid);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--azul-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--texto-sec);
+      border: 1px solid var(--gris-borde);
+    }
+
+    .btn-ghost:hover {
+      background: var(--gris-bg);
+    }
+
+    .btn-danger {
+      background: var(--rojo-bg);
+      color: var(--rojo);
+      border: 1px solid var(--rojo-b);
+    }
+
+    .btn-danger:hover {
+      background: #fee2e2;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .btn-icon {
+      padding: 5px 7px;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      padding-top: 16px;
+      border-top: 1px solid var(--gris-borde);
+      margin-top: 6px;
+    }
+
+    /* ─── SPINNER ─── */
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, .3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ─── TOOLBAR ─── */
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 12px 16px;
+    }
+
+    .toolbar input[type="search"],
+    .toolbar input[type="date"],
+    .toolbar select {
+      width: auto;
+      min-width: 0;
+      font-size: 12.5px;
+      padding: 6px 10px;
+    }
+
+    .toolbar input[type="search"] {
+      min-width: 180px;
+    }
+
+    .toolbar input[type="date"] {
+      min-width: 130px;
+    }
+
+    .toolbar select {
+      min-width: 130px;
+    }
+
+    .toolbar .spacer {
+      flex: 1;
+    }
+
+    .info-count {
+      font-size: 12px;
+      color: var(--gris-muted);
+      padding: 0 16px 10px;
+    }
+
+    /* ─── TABLA ─── */
+    .tabla-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    thead th {
+      background: var(--gris-bg);
+      padding: 9px 12px;
+      text-align: left;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--gris-muted);
+      border-bottom: 1px solid var(--gris-borde);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #f1f5f9;
+      transition: background .1s;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    tbody td {
+      padding: 9px 12px;
+      vertical-align: top;
+    }
+
+    tbody td.wrap {
+      white-space: normal;
+      word-break: break-word;
+      max-width: 240px;
+    }
+
+    tbody td.mono {
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge.diurno {
+      background: #fef9c3;
+      color: #713f12;
+    }
+
+    .badge.nocturno {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
+    .badge.alarma {
+      background: var(--rojo-bg);
+      color: var(--rojo);
+      border-radius: 5px;
+    }
+
+    .acciones {
+      display: flex;
+      gap: 4px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 3.5rem 2rem;
+      color: var(--gris-muted);
+    }
+
+    .empty svg {
+      width: 44px;
+      height: 44px;
+      margin-bottom: 12px;
+      opacity: .3;
+      display: block;
+      margin-inline: auto;
+    }
+
+    /* ─── MODAL ─── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .5);
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+
+    .overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      background: var(--blanco);
+      border-radius: var(--radio-xl);
+      width: 100%;
+      max-width: 900px;
+      max-height: 88vh;
+      overflow-y: auto;
+      transform: translateY(20px);
+      transition: transform .2s;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, .2);
+    }
+
+    .overlay.open .modal {
+      transform: translateY(0);
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gris-borde);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: var(--blanco);
+      z-index: 10;
+    }
+
+    .modal-head h3 {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 20px;
+    }
+
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--gris-borde);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      position: sticky;
+      bottom: 0;
+      background: var(--blanco);
+    }
+
+    /* ─── STATS ─── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 1.25rem;
+    }
+
+    .stat {
+      background: var(--blanco);
+      border: 1px solid var(--gris-borde);
+      border-radius: var(--radio-lg);
+      padding: 14px 16px;
+    }
+
+    .stat .num {
+      font-size: 30px;
+      font-weight: 600;
+      color: var(--azul-mid);
+      line-height: 1;
+      margin-top: 4px;
+      font-family: var(--mono);
+    }
+
+    .stat .lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--gris-muted);
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+
+    .bar-label {
+      min-width: 140px;
+      font-size: 12px;
+      color: var(--texto);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      flex: 1;
+      background: var(--gris-bg);
+      border-radius: 4px;
+      height: 16px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--azul-mid);
+      border-radius: 4px;
+      transition: width .5s ease;
+    }
+
+    .bar-val {
+      min-width: 24px;
+      text-align: right;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--azul-mid);
+      font-family: var(--mono);
+    }
+
+    /* ─── CONFIG TAGS ─── */
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--azul-claro);
+      border: 1px solid var(--azul-borde);
+      border-radius: 999px;
+      padding: 3px 10px 3px 12px;
+      font-size: 12px;
+      color: var(--azul);
+    }
+
+    .tag button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--azul-mid);
+      font-size: 15px;
+      line-height: 1;
+      padding: 0;
+      display: flex;
+    }
+
+    /* ─── TOAST ─── */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      padding: 11px 18px;
+      border-radius: var(--radio-lg);
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 9999;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all .25s ease;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid;
+      max-width: 340px;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #toast.ok {
+      background: var(--verde-bg);
+      color: var(--verde);
+      border-color: var(--verde-b);
+    }
+
+    #toast.err {
+      background: var(--rojo-bg);
+      color: var(--rojo);
+      border-color: var(--rojo-b);
+    }
+
+    #toast.warn {
+      background: var(--ambar-bg);
+      color: var(--ambar);
+      border-color: var(--ambar-b);
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--gris-borde);
+      border-radius: 3px;
+    }
+  </style>
 </head>
+
 <body>
 
-<!-- HEADER -->
-<header>
-  <div class="brand">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-      <rect x="2" y="3" width="20" height="16" rx="2"/>
-      <path d="M8 21h8M12 17v4"/>
-      <path d="M6 8h4M6 12h8M6 16h5"/>
-      <circle cx="17" cy="10" r="2.5" stroke-width="1.5"/>
-      <path d="M19 12.5 21 14.5"/>
-    </svg>
-    <div class="brand-text">
-      <h1>Bitácora de Turno</h1>
-      <p>Control Centralizado · Hospital</p>
-    </div>
-  </div>
-  <div class="clock" id="reloj">--:--:--</div>
-</header>
-
-<!-- TABS -->
-<div class="tabs">
-  <button class="tab-btn active" onclick="cambiarVista('formulario', this)">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-    Nuevo Registro
-  </button>
-  <button class="tab-btn" onclick="cambiarVista('bitacora', this)">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
-    Bitácora
-    <span class="badge" id="badge-total">0</span>
-  </button>
-  <button class="tab-btn" onclick="cambiarVista('resumen', this)">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 4-6"/></svg>
-    Resumen
-  </button>
-  <button class="tab-btn" onclick="cambiarVista('config', this)">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
-    Configuración
-  </button>
-</div>
-
-<!-- MAIN -->
-<main>
-
-  <!-- ══════════════════════════════════════════
-       VISTA: FORMULARIO
-  ══════════════════════════════════════════ -->
-  <div class="vista activa" id="vista-formulario">
-
-    <div id="file-status-bar"></div>
-
-    <div class="card">
-      <div class="card-header">
-        <h2>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-          Nuevo Registro de Turno
-        </h2>
-        <span id="form-fecha-hora" style="font-size:12px; color:var(--gris-texto);"></span>
+  <!-- ═══ HEADER ═══ -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M7 9h5M7 13h8M7 17h4" />
+          <circle cx="17" cy="9" r="2" />
+        </svg>
       </div>
-      <div class="card-body">
-        <form id="form-registro" onsubmit="guardarRegistro(event)">
-          <div class="form-grid">
+      <div class="brand-text">
+        <h1>Bitácora de Turno</h1>
+        <p>Control Centralizado · Hospital</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="clock" id="reloj">--:--:--</div>
+      <button class="auth-btn" id="btn-auth" onclick="toggleAuth()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M15 3H19a2 2 0 012 2v14a2 2 0 01-2 2H15M10 17l5-5-5-5M15 12H3" />
+        </svg>
+        Conectar Google
+      </button>
+    </div>
+  </header>
 
-            <!-- FECHA -->
-            <div class="form-group">
-              <label>Fecha <span class="req">*</span></label>
-              <div class="fecha-row">
-                <input type="date" id="campo-fecha" required>
-                <label class="toggle-manual">
-                  <input type="checkbox" id="check-manual" onchange="toggleFechaManual()">
-                  Manual
-                </label>
+  <!-- ═══ TABS ═══ -->
+  <div class="tabs">
+    <button class="tab activo" onclick="irA('formulario',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      Nuevo Registro
+    </button>
+    <button class="tab" onclick="irA('bitacora',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M7 9h10M7 13h6" />
+      </svg>
+      Bitácora
+      <span class="cnt" id="badge">0</span>
+    </button>
+    <button class="tab" onclick="irA('resumen',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 3v18h18" />
+        <path d="M7 16l4-4 4 4 4-6" />
+      </svg>
+      Resumen
+    </button>
+    <button class="tab" onclick="irA('config',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" />
+      </svg>
+      Configuración
+    </button>
+  </div>
+
+  <!-- ═══ MAIN ═══ -->
+  <main>
+
+    <!-- ── FORMULARIO ── -->
+    <div class="vista activo" id="vista-formulario">
+      <div id="status-bar"></div>
+      <div class="card">
+        <div class="card-head">
+          <h2>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Nuevo Registro de Turno
+          </h2>
+          <span id="fecha-texto" style="font-size:12px;color:var(--gris-muted);"></span>
+        </div>
+        <div class="card-body">
+          <form id="form" onsubmit="enviarFormulario(event)">
+            <div class="grid">
+
+              <div class="fg">
+                <label>Fecha <span class="req">*</span></label>
+                <div class="fecha-row">
+                  <input type="date" id="f-fecha" required readonly>
+                  <label class="toggle">
+                    <input type="checkbox" id="check-manual" onchange="toggleManual()"> Manual
+                  </label>
+                </div>
               </div>
+
+              <div class="fg">
+                <label>Jornada <span class="req">*</span></label>
+                <select id="f-jornada" required>
+                  <option value="">— Seleccionar —</option>
+                  <option>Diurno</option>
+                  <option>Nocturno</option>
+                </select>
+              </div>
+
+              <div class="fg">
+                <label>Operador <span class="req">*</span></label>
+                <select id="f-operador" required>
+                  <option value="">— Seleccionar —</option>
+                </select>
+              </div>
+
+              <div class="fg">
+                <label>Especialidad Técnica <span class="req">*</span></label>
+                <select id="f-especialidad" required>
+                  <option value="">— Seleccionar —</option>
+                </select>
+              </div>
+
+              <div class="fg">
+                <label>Edificio <span class="req">*</span></label>
+                <select id="f-edificio" required>
+                  <option value="">— Seleccionar —</option>
+                  <option>A</option>
+                  <option>B</option>
+                  <option>C</option>
+                  <option>D</option>
+                  <option>E</option>
+                  <option>F</option>
+                  <option>I</option>
+                  <option>J</option>
+                  <option>K</option>
+                </select>
+              </div>
+
+              <div class="fg">
+                <label>Piso <span class="req">*</span></label>
+                <select id="f-piso" required>
+                  <option value="">— Seleccionar —</option>
+                  <option>-1</option>
+                  <option>1</option>
+                  <option>2</option>
+                  <option>3</option>
+                  <option>4</option>
+                  <option>5</option>
+                  <option>6</option>
+                  <option>Helipuerto</option>
+                </select>
+              </div>
+
+              <div class="fg">
+                <label>Tipo de Alarma <small style="font-weight:400;text-transform:none;">(opcional)</small></label>
+                <select id="f-alarma">
+                  <option value="">— Sin alarma —</option>
+                </select>
+              </div>
+
+              <div class="fg">
+                <label>Servicio <small style="font-weight:400;text-transform:none;">(opcional)</small></label>
+                <select id="f-servicio">
+                  <option value="">— Sin servicio —</option>
+                </select>
+              </div>
+
+              <div class="fg full">
+                <label>Evento / Información <span class="req">*</span></label>
+                <textarea id="f-evento" required
+                  placeholder="Describir el evento, actividad o novedad del turno…"></textarea>
+              </div>
+
+              <div class="fg full">
+                <label>Feedback <small style="font-weight:400;text-transform:none;">(opcional)</small></label>
+                <textarea id="f-feedback" style="min-height:58px;"
+                  placeholder="Observaciones adicionales, resultado o seguimiento…"></textarea>
+              </div>
+
             </div>
-
-            <!-- JORNADA -->
-            <div class="form-group">
-              <label>Jornada <span class="req">*</span></label>
-              <select id="campo-jornada" required>
-                <option value="">— Seleccionar —</option>
-                <option>Diurno</option>
-                <option>Nocturno</option>
-              </select>
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" onclick="limpiar()">Limpiar</button>
+              <button type="submit" class="btn btn-primary" id="btn-guardar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M5 12l5 5L20 7" />
+                </svg>
+                Guardar en Google Sheets
+              </button>
             </div>
-
-            <!-- OPERADOR -->
-            <div class="form-group">
-              <label>Operador <span class="req">*</span></label>
-              <select id="campo-operador" required>
-                <option value="">— Seleccionar —</option>
-              </select>
-            </div>
-
-            <!-- ESPECIALIDAD -->
-            <div class="form-group">
-              <label>Especialidad Técnica <span class="req">*</span></label>
-              <select id="campo-especialidad" required>
-                <option value="">— Seleccionar —</option>
-              </select>
-            </div>
-
-            <!-- EDIFICIO -->
-            <div class="form-group">
-              <label>Edificio <span class="req">*</span></label>
-              <select id="campo-edificio" required>
-                <option value="">— Seleccionar —</option>
-                <option>A</option><option>B</option><option>C</option>
-                <option>D</option><option>E</option><option>F</option>
-                <option>I</option><option>J</option><option>K</option>
-              </select>
-            </div>
-
-            <!-- PISO -->
-            <div class="form-group">
-              <label>Piso <span class="req">*</span></label>
-              <select id="campo-piso" required>
-                <option value="">— Seleccionar —</option>
-                <option>-1</option><option>1</option><option>2</option>
-                <option>3</option><option>4</option><option>5</option>
-                <option>6</option><option>Helipuerto</option>
-              </select>
-            </div>
-
-            <!-- TIPO ALARMA -->
-            <div class="form-group">
-              <label>Tipo de Alarma <em style="font-weight:400;font-style:normal;opacity:.6">(opcional)</em></label>
-              <select id="campo-alarma">
-                <option value="">— Sin alarma —</option>
-              </select>
-            </div>
-
-            <!-- SERVICIOS -->
-            <div class="form-group">
-              <label>Servicio <em style="font-weight:400;font-style:normal;opacity:.6">(opcional)</em></label>
-              <select id="campo-servicio">
-                <option value="">— Sin servicio —</option>
-              </select>
-            </div>
-
-            <!-- EVENTO -->
-            <div class="form-group full">
-              <label>Evento / Información <span class="req">*</span></label>
-              <textarea id="campo-evento" required placeholder="Describir el evento, actividad o novedad del turno…"></textarea>
-            </div>
-
-            <!-- FEEDBACK -->
-            <div class="form-group full">
-              <label>Feedback <em style="font-weight:400;font-style:normal;opacity:.6">(opcional)</em></label>
-              <textarea id="campo-feedback" placeholder="Observaciones adicionales, resultado o seguimiento…" style="min-height:60px;"></textarea>
-            </div>
-
-          </div>
-
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" onclick="limpiarFormulario()">Limpiar</button>
-            <button type="submit" class="btn btn-primary">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg>
-              Guardar Registro
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-  </div><!-- /vista-formulario -->
-
-
-  <!-- ══════════════════════════════════════════
-       VISTA: BITÁCORA
-  ══════════════════════════════════════════ -->
-  <div class="vista" id="vista-bitacora">
-
-    <div class="card" style="margin-bottom:1rem;">
-      <div class="card-body" style="padding: 14px 20px;">
-        <div class="barra-herramientas">
-          <div class="filtros">
-            <input type="search" id="f-buscar" placeholder="🔍 Buscar en registros…" oninput="renderTabla()">
-            <input type="date" id="f-fecha-desde" onchange="renderTabla()" title="Desde">
-            <input type="date" id="f-fecha-hasta" onchange="renderTabla()" title="Hasta">
-            <select id="f-jornada" onchange="renderTabla()">
-              <option value="">Todas las jornadas</option>
-              <option>Diurno</option>
-              <option>Nocturno</option>
-            </select>
-            <select id="f-operador" onchange="renderTabla()">
-              <option value="">Todos los operadores</option>
-            </select>
-            <select id="f-especialidad" onchange="renderTabla()">
-              <option value="">Todas las especialidades</option>
-            </select>
-            <select id="f-edificio" onchange="renderTabla()">
-              <option value="">Todos los edificios</option>
-              <option>A</option><option>B</option><option>C</option>
-              <option>D</option><option>E</option><option>F</option>
-              <option>I</option><option>J</option><option>K</option>
-            </select>
-            <button class="btn btn-secondary btn-sm" onclick="limpiarFiltros()">Limpiar filtros</button>
-          </div>
-          <div style="display:flex;gap:8px;flex-shrink:0;">
-            <button class="btn btn-secondary btn-sm" onclick="exportarCSV()">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-              Exportar CSV
-            </button>
-          </div>
+          </form>
         </div>
-        <div style="font-size:12px; color:var(--gris-texto); margin-top:10px;" id="info-filtros"></div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="tabla-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:36px;">#</th>
-              <th>Fecha</th>
-              <th>Jornada</th>
-              <th>Edificio</th>
-              <th>Piso</th>
-              <th>Operador</th>
-              <th>Especialidad</th>
-              <th>Alarma</th>
-              <th>Servicio</th>
-              <th style="min-width:200px;">Evento / Información</th>
-              <th style="min-width:140px;">Feedback</th>
-              <th style="width:90px;">Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="tabla-body"></tbody>
-        </table>
-      </div>
-      <div id="empty-state-bitacora" class="empty-state" style="display:none;">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
-        <p style="font-weight:500; margin-bottom:4px;">Sin registros</p>
-        <p style="font-size:12px;">No hay entradas que coincidan con los filtros aplicados.</p>
-      </div>
-    </div>
-
-  </div><!-- /vista-bitacora -->
-
-
-  <!-- ══════════════════════════════════════════
-       VISTA: RESUMEN
-  ══════════════════════════════════════════ -->
-  <div class="vista" id="vista-resumen">
-    <div id="resumen-contenido"></div>
-  </div>
-
-
-  <!-- ══════════════════════════════════════════
-       VISTA: CONFIGURACIÓN
-  ══════════════════════════════════════════ -->
-  <div class="vista" id="vista-config">
-
-    <div class="card" style="margin-bottom:1.5rem;">
-      <div class="card-header">
-        <h2>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          Archivo de Datos
-        </h2>
-      </div>
-      <div class="card-body">
-        <p style="color:var(--gris-texto); margin-bottom:16px; line-height:1.6;">
-          La bitácora se guarda en un archivo <strong>bitacora.json</strong> en tu PC. La primera vez debes seleccionar la carpeta donde guardar los datos. Luego la app usará esa carpeta automáticamente durante la sesión.
-        </p>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="inicializarArchivo()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            Conectar / Cambiar carpeta
+    <!-- ── BITÁCORA ── -->
+    <div class="vista" id="vista-bitacora">
+      <div class="card">
+        <div class="toolbar">
+          <input type="search" id="ft-buscar" placeholder="Buscar…" oninput="renderTabla()">
+          <input type="date" id="ft-desde" onchange="renderTabla()" title="Desde">
+          <input type="date" id="ft-hasta" onchange="renderTabla()" title="Hasta">
+          <select id="ft-jornada" onchange="renderTabla()">
+            <option value="">Todas las jornadas</option>
+            <option>Diurno</option>
+            <option>Nocturno</option>
+          </select>
+          <select id="ft-operador" onchange="renderTabla()">
+            <option value="">Todos los operadores</option>
+          </select>
+          <select id="ft-edificio" onchange="renderTabla()">
+            <option value="">Todos los edificios</option>
+            <option>A</option>
+            <option>B</option>
+            <option>C</option>
+            <option>D</option>
+            <option>E</option>
+            <option>F</option>
+            <option>I</option>
+            <option>J</option>
+            <option>K</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" onclick="limpiarFiltros()">Limpiar filtros</button>
+          <div class="spacer"></div>
+          <button class="btn btn-ghost btn-sm" onclick="cargarSheet()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+              <path d="M23 4v6h-6M1 20v-6h6" />
+              <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
+            </svg>
+            Actualizar
           </button>
-          <button class="btn btn-secondary" onclick="exportarCSV()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-            Exportar todo a CSV
+          <button class="btn btn-ghost btn-sm" onclick="exportarCSV()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            Exportar CSV
           </button>
         </div>
-        <div id="config-file-status" style="margin-top:14px;"></div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-bottom:1.5rem;">
-      <div class="card-header"><h2>Operadores</h2></div>
-      <div class="card-body">
-        <p style="color:var(--gris-texto); margin-bottom:12px; font-size:13px;">Nombres que aparecen en el desplegable de Operador.</p>
-        <div id="lista-operadores" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;"></div>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="nuevo-operador" placeholder="Nombre del operador" style="max-width:260px;">
-          <button class="btn btn-secondary" onclick="agregarOperador()">Agregar</button>
+        <div class="info-count" id="info-count"></div>
+        <div class="tabla-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Fecha</th>
+                <th>Jornada</th>
+                <th>Edif.</th>
+                <th>Piso</th>
+                <th>Operador</th>
+                <th>Especialidad</th>
+                <th>Alarma</th>
+                <th>Servicio</th>
+                <th>Evento / Información</th>
+                <th>Feedback</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+          <div id="empty-state" class="empty" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M7 9h10M7 13h6" />
+            </svg>
+            <p style="font-weight:500;">Sin registros</p>
+            <p style="font-size:12px;margin-top:4px;">Carga los datos o ajusta los filtros.</p>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="card" style="margin-bottom:1.5rem;">
-      <div class="card-header"><h2>Especialidades Técnicas</h2></div>
-      <div class="card-body">
-        <div id="lista-especialidades" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;"></div>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="nueva-especialidad" placeholder="Nueva especialidad" style="max-width:260px;">
-          <button class="btn btn-secondary" onclick="agregarEspecialidad()">Agregar</button>
+    <!-- ── RESUMEN ── -->
+    <div class="vista" id="vista-resumen">
+      <div id="resumen-body"></div>
+    </div>
+
+    <!-- ── CONFIGURACIÓN ── -->
+    <div class="vista" id="vista-config">
+
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-head">
+          <h2>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+            Conexión Google Sheets
+          </h2>
+        </div>
+        <div class="card-body">
+          <p style="color:var(--texto-sec);line-height:1.7;margin-bottom:14px;font-size:13px;">
+            Los datos se guardan directamente en tu hoja de Google Sheets. Haz clic en <strong>Conectar Google</strong>
+            en la barra superior para autorizar el acceso. Solo necesitas hacerlo una vez por sesión.
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-primary" onclick="toggleAuth()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                <path d="M15 3H19a2 2 0 012 2v14a2 2 0 01-2 2H15" />
+                <path d="M10 17l5-5-5-5M15 12H3" />
+              </svg>
+              Conectar / Reconectar Google
+            </button>
+            <span id="config-auth-estado" style="font-size:13px;color:var(--gris-muted);">Sin conexión</span>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="card" style="margin-bottom:1.5rem;">
-      <div class="card-header"><h2>Tipos de Alarma</h2></div>
-      <div class="card-body">
-        <div id="lista-alarmas" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;"></div>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="nueva-alarma" placeholder="Nuevo tipo de alarma" style="max-width:260px;">
-          <button class="btn btn-secondary" onclick="agregarAlarma()">Agregar</button>
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-head">
+          <h2>Operadores</h2>
+        </div>
+        <div class="card-body">
+          <div class="tags" id="tags-operadores"></div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="inp-operador" placeholder="Nombre completo" style="max-width:240px;">
+            <button class="btn btn-ghost" onclick="agregar('operadores','inp-operador')">Agregar</button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="card-header"><h2>Servicios del Hospital</h2></div>
-      <div class="card-body">
-        <div id="lista-servicios" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; max-height:300px; overflow-y:auto;"></div>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="nuevo-servicio" placeholder="Nuevo servicio" style="max-width:260px;">
-          <button class="btn btn-secondary" onclick="agregarServicio()">Agregar</button>
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-head">
+          <h2>Especialidades Técnicas</h2>
+        </div>
+        <div class="card-body">
+          <div class="tags" id="tags-especialidades"></div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="inp-especialidad" placeholder="Nueva especialidad" style="max-width:240px;">
+            <button class="btn btn-ghost" onclick="agregar('especialidades','inp-especialidad')">Agregar</button>
+          </div>
         </div>
       </div>
-    </div>
 
-  </div><!-- /vista-config -->
-
-</main><!-- /main -->
-
-
-<!-- ══════════════════════════════════════════
-     MODAL EDITAR
-══════════════════════════════════════════ -->
-<div class="modal-overlay" id="modal-overlay">
-  <div class="modal" id="modal">
-    <div class="modal-header">
-      <h3>Editar Registro</h3>
-      <button class="btn btn-secondary btn-icon" onclick="cerrarModal()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-    <div class="modal-body">
-      <div class="form-grid" id="modal-form-grid">
-        <!-- Generado dinámicamente -->
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-head">
+          <h2>Tipos de Alarma</h2>
+        </div>
+        <div class="card-body">
+          <div class="tags" id="tags-alarmas"></div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="inp-alarma" placeholder="Nuevo tipo" style="max-width:240px;">
+            <button class="btn btn-ghost" onclick="agregar('alarmas','inp-alarma')">Agregar</button>
+          </div>
+        </div>
       </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Servicios del Hospital</h2>
+        </div>
+        <div class="card-body">
+          <div class="tags" id="tags-servicios" style="max-height:280px;overflow-y:auto;"></div>
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <input type="text" id="inp-servicio" placeholder="Nuevo servicio" style="max-width:240px;">
+            <button class="btn btn-ghost" onclick="agregar('servicios','inp-servicio')">Agregar</button>
+          </div>
+        </div>
+      </div>
+
     </div>
-    <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>
-      <button class="btn btn-primary" onclick="guardarEdicion()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg>
-        Guardar cambios
-      </button>
+
+  </main>
+
+  <!-- ═══ MODAL EDITAR ═══ -->
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Editar Registro</h3>
+        <button class="btn btn-ghost btn-icon" onclick="cerrarModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="grid" id="modal-grid"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+        <button class="btn btn-primary" id="btn-guardar-edicion" onclick="guardarEdicion()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
+            <path d="M5 12l5 5L20 7" />
+          </svg>
+          Guardar cambios
+        </button>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- TOAST -->
-<div id="toast"></div>
+  <div id="toast"></div>
 
+  <!-- ═══ GOOGLE IDENTITY ═══ -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 
-<script>
-// ════════════════════════════════════════════
-// DATOS POR DEFECTO
-// ════════════════════════════════════════════
-const DEFAULTS = {
-  operadores: [
-    'Cristian Poblete','Guillermo Gonzales','Nicole Asenjo',
-    'Christian Caceres','Dangello Contreras','José Moscoso',
-    'Marco Irribarra','Renata González','Jorge Yañez','Nicolas Gonzalez'
-  ],
-  especialidades: [
-    'Equipos Eléctricos','Equipos Industriales','Corrientes Débiles',
-    'Servicios Generales','Climatización','Control Centralizado',
-    'Constructora San Jose (Garantía)'
-  ],
-  alarmas: [
-    'Incendio','Gases Clínicos','Metasys','Presión de Agua',
-    'Temperatura de Agua','Filtro de Umas','Chiller','Ascensor',
-    'UPS','Programación de Iluminaria','Otro'
-  ],
-  servicios: [
-    'Vestuario','Mantención Infraestructura','Bodega Abastecimiento Excluidos',
-    'Vestuarios (Gremios)','Jardín Infantil','Recepción y Extensión',
-    'Cuidados Paliativos CAE','Medicina Física y Rehabilitación',
-    'Farmacia Ambulatoria','Toma de Muestras','Apoyo Dirección OIRS y Participación Ciudadana',
-    'Administración CAE','Cafetería','Auditorio',
-    'Unidad de Emergencia Hospitalaria','Anatomía Patológica Área Fallecidos',
-    'Bodega Ropa Limpia','Bodega Ropa Sucia','Bodegas Abastecimiento',
-    'Central Alimentación','Sala REAS','Imageneología',
-    'Farmacia Hospital','Apoyo Dirección Gestión de Pacientes',
-    'Atención al Usuario OIRS/AUGE','SEDILE','Central Esterilización',
-    'Medicina Transfusional','Corta Estadía Infanto-Juvenil',
-    'Hospitalización Domiciliaria','Corta Estadía Adultos',
-    'Hospital de Día Psiquiátrico','Salud Mental',
-    'CAE Especialidades Pediátricas','CAE Odontología','CAE Especialidades Adultos',
-    'CAE Salud Mental PRAIS','CAE Especialidades Ginecología y Obstetricia',
-    'Administración CAE','CAE Especialidades Pediátricas',
-    'Partos','Pabellones y Cirugía Mayor Ambulatoria',
-    'Laboratorio Anatomía Patológica','Laboratorio',
-    'Hospitalización Pacientes Crítico Pediatría y Neonatología',
-    'Sala Ecuménica','Hospitalización Paciente Crítico Adulto',
-    'CAE Especialidades Diferenciadas y Procedimientos',
-    'Unidad Diálisis','Dirección','Comedor Personal',
-    'Subdirección Gestión de la Red',
-    'Subdirección Gestión Clínica Atención Cerrada',
-    'Apoyo Dirección','Control Centralizado','Recepción y Extensión',
-    'Subdirección Recursos Humanos','Subdirección Administrativa',
-    'Hospitalización Adulta Básica','Hospitalización Ginecología y Obstetricia',
-    'Hospitalización Pensionado','Hospitalización Pediátrica y Neonatología',
-    'Hospitalización Unidad Agudos Adulto Módulo A',
-    'Hospitalización Unidad Agudos Adulto Módulo B',
-    'Urgencias','Pisos Mecánicos'
-  ]
-};
+  <script>
+    // ══════════════════════════════════════════
+    // CONFIGURACIÓN
+    // ══════════════════════════════════════════
+    const CLIENT_ID = '980834160944-fjkl145n2fsq4mgisn05hf2he9gb2r34.apps.googleusercontent.com';
+    const SHEET_ID = '1FEKtuadCCbjeH3MEzB9cLtre50eQqemIVzLdT4nurLE';
+    const SHEET_NAME = 'Hoja 1'; // Cambia si tu hoja tiene otro nombre
+    const SCOPES = 'https://www.googleapis.com/auth/spreadsheets';
 
-// ════════════════════════════════════════════
-// ESTADO DE LA APP
-// ════════════════════════════════════════════
-let registros = [];
-let config = { operadores: [...DEFAULTS.operadores], especialidades: [...DEFAULTS.especialidades], alarmas: [...DEFAULTS.alarmas], servicios: [...DEFAULTS.servicios] };
-let dirHandle = null;
-let editandoId = null;
+    // ══════════════════════════════════════════
+    // ESTADO
+    // ══════════════════════════════════════════
+    let token = null;
+    let registros = [];
+    let editandoFila = null;
 
-// ════════════════════════════════════════════
-// RELOJ
-// ════════════════════════════════════════════
-function tickReloj() {
-  const ahora = new Date();
-  document.getElementById('reloj').textContent = ahora.toLocaleTimeString('es-CL');
-  document.getElementById('form-fecha-hora').textContent =
-    ahora.toLocaleDateString('es-CL', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
-}
-setInterval(tickReloj, 1000);
-tickReloj();
+    const cfg = {
+      operadores: [
+        'Cristian Poblete', 'Guillermo Gonzales', 'Nicole Asenjo', 'Christian Caceres',
+        'Dangello Contreras', 'José Moscoso', 'Marco Irribarra', 'Renata González',
+        'Jorge Yañez', 'Nicolas Gonzalez'
+      ],
+      especialidades: [
+        'Equipos Eléctricos', 'Equipos Industriales', 'Corrientes Débiles',
+        'Servicios Generales', 'Climatización', 'Control Centralizado',
+        'Constructora San Jose (Garantía)'
+      ],
+      alarmas: [
+        'Incendio', 'Gases Clínicos', 'Metasys', 'Presión de Agua',
+        'Temperatura de Agua', 'Filtro de Umas', 'Chiller', 'Ascensor',
+        'UPS', 'Programación de Iluminaria', 'Otro'
+      ],
+      servicios: [
+        'Vestuario', 'Mantención Infraestructura', 'Bodega Abastecimiento Excluidos',
+        'Vestuarios (Gremios)', 'Jardín Infantil', 'Recepción y Extensión',
+        'Cuidados Paliativos CAE', 'Medicina Física y Rehabilitación',
+        'Farmacia Ambulatoria', 'Toma de Muestras',
+        'Apoyo Dirección OIRS y Participación Ciudadana', 'Administración CAE',
+        'Cafetería', 'Auditorio', 'Unidad de Emergencia Hospitalaria',
+        'Anatomía Patológica Área Fallecidos', 'Bodega Ropa Limpia', 'Bodega Ropa Sucia',
+        'Bodegas Abastecimiento', 'Central Alimentación', 'Sala REAS', 'Imageneología',
+        'Farmacia Hospital', 'Apoyo Dirección Gestión de Pacientes',
+        'Atención al Usuario OIRS/AUGE', 'SEDILE', 'Central Esterilización',
+        'Medicina Transfusional', 'Corta Estadía Infanto-Juvenil',
+        'Hospitalización Domiciliaria', 'Corta Estadía Adultos',
+        'Hospital de Día Psiquiátrico', 'Salud Mental',
+        'CAE Especialidades Pediátricas', 'CAE Odontología', 'CAE Especialidades Adultos',
+        'CAE Salud Mental PRAIS', 'CAE Especialidades Ginecología y Obstetricia',
+        'Partos', 'Pabellones y Cirugía Mayor Ambulatoria',
+        'Laboratorio Anatomía Patológica', 'Laboratorio',
+        'Hospitalización Pacientes Crítico Pediatría y Neonatología',
+        'Sala Ecuménica', 'Hospitalización Paciente Crítico Adulto',
+        'CAE Especialidades Diferenciadas y Procedimientos',
+        'Unidad Diálisis', 'Dirección', 'Comedor Personal',
+        'Subdirección Gestión de la Red',
+        'Subdirección Gestión Clínica Atención Cerrada',
+        'Apoyo Dirección', 'Control Centralizado', 'Recepción y Extensión',
+        'Subdirección Recursos Humanos', 'Subdirección Administrativa',
+        'Hospitalización Adulta Básica', 'Hospitalización Ginecología y Obstetricia',
+        'Hospitalización Pensionado', 'Hospitalización Pediátrica y Neonatología',
+        'Hospitalización Unidad Agudos Adulto Módulo A',
+        'Hospitalización Unidad Agudos Adulto Módulo B',
+        'Urgencias', 'Pisos Mecánicos'
+      ]
+    };
 
-// ════════════════════════════════════════════
-// FECHA
-// ════════════════════════════════════════════
-function fechaHoy() {
-  const h = new Date();
-  return `${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}-${String(h.getDate()).padStart(2,'0')}`;
-}
-
-function toggleFechaManual() {
-  const manual = document.getElementById('check-manual').checked;
-  const campo  = document.getElementById('campo-fecha');
-  campo.readOnly = !manual;
-  campo.style.background = manual ? '' : 'var(--azul-claro)';
-  if (!manual) campo.value = fechaHoy();
-}
-
-// ════════════════════════════════════════════
-// TABS
-// ════════════════════════════════════════════
-function cambiarVista(id, btn) {
-  document.querySelectorAll('.vista').forEach(v => v.classList.remove('activa'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('vista-'+id).classList.add('activa');
-  btn.classList.add('active');
-  if (id === 'bitacora') renderTabla();
-  if (id === 'resumen') renderResumen();
-  if (id === 'config') renderConfig();
-}
-
-// ════════════════════════════════════════════
-// FILE SYSTEM ACCESS API
-// ════════════════════════════════════════════
-const FILENAME = 'bitacora.json';
-
-async function inicializarArchivo() {
-  try {
-    dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-    await cargarDesdeArchivo();
-    mostrarEstadoArchivo('ok', `Carpeta conectada. ${registros.length} registro(s) cargado(s).`);
-    toast('Archivo conectado correctamente', 'ok');
-    actualizarBadge();
-    poblarSelects();
-  } catch(e) {
-    if (e.name !== 'AbortError') toast('No se pudo conectar la carpeta', 'err');
-  }
-}
-
-async function cargarDesdeArchivo() {
-  if (!dirHandle) return;
-  try {
-    const fh = await dirHandle.getFileHandle(FILENAME, { create: false });
-    const file = await fh.getFile();
-    const text = await file.text();
-    const data = JSON.parse(text);
-    registros = data.registros || [];
-    if (data.config) config = { ...config, ...data.config };
-  } catch(e) {
-    registros = [];
-  }
-}
-
-async function guardarEnArchivo() {
-  if (!dirHandle) { toast('Conecta primero una carpeta en Configuración', 'warn'); return false; }
-  try {
-    const fh = await dirHandle.getFileHandle(FILENAME, { create: true });
-    const writable = await fh.createWritable();
-    await writable.write(JSON.stringify({ registros, config }, null, 2));
-    await writable.close();
-    return true;
-  } catch(e) {
-    toast('Error al guardar el archivo', 'err');
-    return false;
-  }
-}
-
-function mostrarEstadoArchivo(tipo, msg) {
-  const bar = document.getElementById('file-status-bar');
-  bar.innerHTML = `<div class="file-status ${tipo}"><div class="dot"></div>${msg}</div>`;
-  const cfgStatus = document.getElementById('config-file-status');
-  if (cfgStatus) cfgStatus.innerHTML = bar.innerHTML;
-}
-
-// ════════════════════════════════════════════
-// POBLAR SELECTS
-// ════════════════════════════════════════════
-function poblarSelect(id, lista, vacio = '') {
-  const sel = document.getElementById(id);
-  if (!sel) return;
-  const val = sel.value;
-  sel.innerHTML = `<option value="">${vacio || '— Seleccionar —'}</option>`;
-  lista.forEach(o => {
-    const opt = document.createElement('option');
-    opt.value = opt.textContent = o;
-    sel.appendChild(opt);
-  });
-  if (val) sel.value = val;
-}
-
-function poblarSelects() {
-  poblarSelect('campo-operador', config.operadores);
-  poblarSelect('campo-especialidad', config.especialidades);
-  poblarSelect('campo-alarma', config.alarmas, '— Sin alarma —');
-  poblarSelect('campo-servicio', config.servicios, '— Sin servicio —');
-
-  // Filtros bitácora
-  poblarSelect('f-operador', config.operadores, 'Todos los operadores');
-  poblarSelect('f-especialidad', config.especialidades, 'Todas las especialidades');
-}
-
-// ════════════════════════════════════════════
-// FORMULARIO — GUARDAR
-// ════════════════════════════════════════════
-function guardarRegistro(e) {
-  e.preventDefault();
-  if (!dirHandle) { toast('Conecta primero un archivo en Configuración → "Conectar carpeta"', 'warn'); return; }
-
-  const reg = {
-    id: Date.now(),
-    marcaTemporal: new Date().toISOString(),
-    fecha: document.getElementById('campo-fecha').value,
-    jornada: document.getElementById('campo-jornada').value,
-    edificio: document.getElementById('campo-edificio').value,
-    piso: document.getElementById('campo-piso').value,
-    operador: document.getElementById('campo-operador').value,
-    especialidad: document.getElementById('campo-especialidad').value,
-    evento: document.getElementById('campo-evento').value.trim(),
-    feedback: document.getElementById('campo-feedback').value.trim(),
-    alarma: document.getElementById('campo-alarma').value,
-    servicio: document.getElementById('campo-servicio').value,
-  };
-
-  registros.unshift(reg);
-
-  guardarEnArchivo().then(ok => {
-    if (ok) {
-      toast('Registro guardado correctamente', 'ok');
-      limpiarFormulario();
-      actualizarBadge();
-    } else {
-      registros.shift();
+    // persistir config en localStorage
+    function cargarCfg() {
+      const s = localStorage.getItem('bitacora_cfg');
+      if (s) { try { Object.assign(cfg, JSON.parse(s)); } catch (e) { } }
     }
-  });
-}
-
-function limpiarFormulario() {
-  document.getElementById('form-registro').reset();
-  document.getElementById('check-manual').checked = false;
-  document.getElementById('campo-fecha').readOnly = false;
-  document.getElementById('campo-fecha').style.background = '';
-  document.getElementById('campo-fecha').value = fechaHoy();
-}
-
-// ════════════════════════════════════════════
-// BADGE
-// ════════════════════════════════════════════
-function actualizarBadge() {
-  document.getElementById('badge-total').textContent = registros.length;
-}
-
-// ════════════════════════════════════════════
-// TABLA BITÁCORA
-// ════════════════════════════════════════════
-function filtrarRegistros() {
-  const buscar = (document.getElementById('f-buscar').value || '').toLowerCase();
-  const desde  = document.getElementById('f-fecha-desde').value;
-  const hasta  = document.getElementById('f-fecha-hasta').value;
-  const jornada = document.getElementById('f-jornada').value;
-  const operador = document.getElementById('f-operador').value;
-  const especialidad = document.getElementById('f-especialidad').value;
-  const edificio = document.getElementById('f-edificio').value;
-
-  return registros.filter(r => {
-    if (desde && r.fecha < desde) return false;
-    if (hasta && r.fecha > hasta) return false;
-    if (jornada && r.jornada !== jornada) return false;
-    if (operador && r.operador !== operador) return false;
-    if (especialidad && r.especialidad !== especialidad) return false;
-    if (edificio && r.edificio !== edificio) return false;
-    if (buscar) {
-      const hay = [r.evento, r.feedback, r.operador, r.servicio, r.alarma, r.edificio, r.piso]
-        .join(' ').toLowerCase();
-      if (!hay.includes(buscar)) return false;
+    function guardarCfg() {
+      localStorage.setItem('bitacora_cfg', JSON.stringify(cfg));
     }
-    return true;
-  });
-}
+    cargarCfg();
 
-function renderTabla() {
-  const lista = filtrarRegistros();
-  const tbody = document.getElementById('tabla-body');
-  const empty = document.getElementById('empty-state-bitacora');
-
-  if (lista.length === 0) {
-    tbody.innerHTML = '';
-    empty.style.display = 'block';
-  } else {
-    empty.style.display = 'none';
-    tbody.innerHTML = lista.map((r, i) => `
-      <tr>
-        <td class="nowrap" style="color:var(--gris-texto);font-size:11px;">${registros.indexOf(r)+1}</td>
-        <td class="nowrap">${formatFecha(r.fecha)}</td>
-        <td class="nowrap">
-          <span class="jornada-badge ${r.jornada.toLowerCase()}">${r.jornada}</span>
-        </td>
-        <td class="nowrap" style="text-align:center;font-weight:600;">${r.edificio}</td>
-        <td class="nowrap" style="text-align:center;">${r.piso}</td>
-        <td class="nowrap">${esc(r.operador)}</td>
-        <td class="nowrap" style="font-size:12px;">${esc(r.especialidad)}</td>
-        <td class="nowrap">${r.alarma ? `<span class="alarma-badge">${esc(r.alarma)}</span>` : '<span style="color:var(--gris-borde)">—</span>'}</td>
-        <td style="font-size:12px; max-width:180px;" class="wrap">${esc(r.servicio) || '<span style="color:var(--gris-borde)">—</span>'}</td>
-        <td class="wrap">${esc(r.evento)}</td>
-        <td class="wrap" style="color:var(--gris-texto); font-size:12px;">${esc(r.feedback) || '—'}</td>
-        <td>
-          <div class="td-acciones">
-            <button class="btn btn-secondary btn-sm btn-icon" title="Editar" onclick="abrirEdicion(${r.id})">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            </button>
-            <button class="btn btn-danger btn-sm btn-icon" title="Eliminar" onclick="eliminarRegistro(${r.id})">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-            </button>
-          </div>
-        </td>
-      </tr>
-    `).join('');
-  }
-
-  document.getElementById('info-filtros').textContent =
-    `Mostrando ${lista.length} de ${registros.length} registro(s)`;
-}
-
-function limpiarFiltros() {
-  ['f-buscar','f-fecha-desde','f-fecha-hasta'].forEach(id => document.getElementById(id).value = '');
-  ['f-jornada','f-operador','f-especialidad','f-edificio'].forEach(id => document.getElementById(id).value = '');
-  renderTabla();
-}
-
-function formatFecha(f) {
-  if (!f) return '—';
-  const [y,m,d] = f.split('-');
-  return `${d}/${m}/${y}`;
-}
-
-function esc(s) {
-  if (!s) return '';
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-// ════════════════════════════════════════════
-// ELIMINAR
-// ════════════════════════════════════════════
-function eliminarRegistro(id) {
-  if (!confirm('¿Eliminar este registro permanentemente?')) return;
-  const idx = registros.findIndex(r => r.id === id);
-  if (idx === -1) return;
-  const backup = registros.splice(idx, 1)[0];
-  guardarEnArchivo().then(ok => {
-    if (ok) { toast('Registro eliminado', 'ok'); renderTabla(); actualizarBadge(); }
-    else { registros.splice(idx, 0, backup); }
-  });
-}
-
-// ════════════════════════════════════════════
-// EDICIÓN — MODAL
-// ════════════════════════════════════════════
-function optsEdificio(sel) {
-  return ['A','B','C','D','E','F','I','J','K'].map(e => `<option${sel===e?' selected':''}>${e}</option>`).join('');
-}
-function optsPiso(sel) {
-  return ['-1','1','2','3','4','5','6','Helipuerto'].map(e => `<option${sel===e?' selected':''}>${e}</option>`).join('');
-}
-function optsLista(lista, sel, vacio='') {
-  return `<option value="">${vacio}</option>` +
-    lista.map(e => `<option${sel===e?' selected':''}>${e}</option>`).join('');
-}
-
-function abrirEdicion(id) {
-  const r = registros.find(r => r.id === id);
-  if (!r) return;
-  editandoId = id;
-
-  document.getElementById('modal-form-grid').innerHTML = `
-    <div class="form-group">
-      <label>Fecha</label>
-      <input type="date" id="e-fecha" value="${r.fecha}">
-    </div>
-    <div class="form-group">
-      <label>Jornada</label>
-      <select id="e-jornada">
-        <option value="">— Seleccionar —</option>
-        <option${r.jornada==='Diurno'?' selected':''}>Diurno</option>
-        <option${r.jornada==='Nocturno'?' selected':''}>Nocturno</option>
-      </select>
-    </div>
-    <div class="form-group">
-      <label>Operador</label>
-      <select id="e-operador">${optsLista(config.operadores, r.operador)}</select>
-    </div>
-    <div class="form-group">
-      <label>Especialidad</label>
-      <select id="e-especialidad">${optsLista(config.especialidades, r.especialidad)}</select>
-    </div>
-    <div class="form-group">
-      <label>Edificio</label>
-      <select id="e-edificio"><option value="">—</option>${optsEdificio(r.edificio)}</select>
-    </div>
-    <div class="form-group">
-      <label>Piso</label>
-      <select id="e-piso"><option value="">—</option>${optsPiso(r.piso)}</select>
-    </div>
-    <div class="form-group">
-      <label>Tipo de Alarma</label>
-      <select id="e-alarma">${optsLista(config.alarmas, r.alarma, '— Sin alarma —')}</select>
-    </div>
-    <div class="form-group">
-      <label>Servicio</label>
-      <select id="e-servicio">${optsLista(config.servicios, r.servicio, '— Sin servicio —')}</select>
-    </div>
-    <div class="form-group full">
-      <label>Evento / Información</label>
-      <textarea id="e-evento">${esc(r.evento)}</textarea>
-    </div>
-    <div class="form-group full">
-      <label>Feedback</label>
-      <textarea id="e-feedback" style="min-height:60px;">${esc(r.feedback)}</textarea>
-    </div>
-  `;
-
-  document.getElementById('modal-overlay').classList.add('abierto');
-}
-
-function cerrarModal() {
-  document.getElementById('modal-overlay').classList.remove('abierto');
-  editandoId = null;
-}
-
-function guardarEdicion() {
-  const r = registros.find(r => r.id === editandoId);
-  if (!r) return;
-  const backup = { ...r };
-
-  r.fecha        = document.getElementById('e-fecha').value;
-  r.jornada      = document.getElementById('e-jornada').value;
-  r.operador     = document.getElementById('e-operador').value;
-  r.especialidad = document.getElementById('e-especialidad').value;
-  r.edificio     = document.getElementById('e-edificio').value;
-  r.piso         = document.getElementById('e-piso').value;
-  r.alarma       = document.getElementById('e-alarma').value;
-  r.servicio     = document.getElementById('e-servicio').value;
-  r.evento       = document.getElementById('e-evento').value.trim();
-  r.feedback     = document.getElementById('e-feedback').value.trim();
-  r.editadoEn    = new Date().toISOString();
-
-  guardarEnArchivo().then(ok => {
-    if (ok) {
-      toast('Registro actualizado', 'ok');
-      cerrarModal();
-      renderTabla();
-    } else {
-      Object.assign(r, backup);
+    // ══════════════════════════════════════════
+    // RELOJ
+    // ══════════════════════════════════════════
+    function tick() {
+      const n = new Date();
+      document.getElementById('reloj').textContent = n.toLocaleTimeString('es-CL');
+      document.getElementById('fecha-texto').textContent =
+        n.toLocaleDateString('es-CL', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     }
-  });
-}
+    setInterval(tick, 1000); tick();
 
-// Cerrar modal con Escape
-document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
-document.getElementById('modal-overlay').addEventListener('click', e => {
-  if (e.target === e.currentTarget) cerrarModal();
-});
+    // ══════════════════════════════════════════
+    // FECHA
+    // ══════════════════════════════════════════
+    function hoy() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function toggleManual() {
+      const m = document.getElementById('check-manual').checked;
+      const f = document.getElementById('f-fecha');
+      f.readOnly = !m;
+      if (!m) f.value = hoy();
+    }
 
-// ════════════════════════════════════════════
-// EXPORTAR CSV
-// ════════════════════════════════════════════
-function exportarCSV() {
-  const lista = filtrarRegistros();
-  if (lista.length === 0) { toast('No hay registros para exportar', 'warn'); return; }
+    // ══════════════════════════════════════════
+    // TABS
+    // ══════════════════════════════════════════
+    function irA(id, btn) {
+      document.querySelectorAll('.vista').forEach(v => v.classList.remove('activo'));
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('activo'));
+      document.getElementById('vista-' + id).classList.add('activo');
+      btn.classList.add('activo');
+      if (id === 'bitacora') renderTabla();
+      if (id === 'resumen') renderResumen();
+      if (id === 'config') renderConfig();
+    }
 
-  const cols = ['Marca Temporal','Fecha','Jornada','Edificio','Piso','Operador',
-    'Especialidad Técnica','Evento / Información','Feedback','Tipo de Alarma','Servicio'];
+    // ══════════════════════════════════════════
+    // AUTH GOOGLE
+    // ══════════════════════════════════════════
+    function toggleAuth() {
+      if (token) {
+        token = null;
+        actualizarEstadoAuth();
+        toast('Sesión cerrada', 'warn');
+        return;
+      }
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: SCOPES,
+        callback: (resp) => {
+          if (resp.error) { toast('Error de autenticación: ' + resp.error, 'err'); return; }
+          token = resp.access_token;
+          actualizarEstadoAuth();
+          toast('Conectado a Google Sheets', 'ok');
+          setStatusBar('ok', 'Conectado a Google Sheets. Los registros se guardarán automáticamente.');
+          cargarSheet();
+        }
+      });
+      client.requestAccessToken();
+    }
 
-  const csvRows = [cols.map(c => `"${c}"`).join(',')];
-  lista.forEach(r => {
-    csvRows.push([
-      r.marcaTemporal, formatFecha(r.fecha), r.jornada, r.edificio, r.piso,
-      r.operador, r.especialidad, r.evento, r.feedback, r.alarma, r.servicio
-    ].map(v => `"${(v||'').replace(/"/g,'""')}"`).join(','));
-  });
+    function actualizarEstadoAuth() {
+      const btn = document.getElementById('btn-auth');
+      const label = document.getElementById('config-auth-estado');
+      if (token) {
+        btn.className = 'auth-btn conectado';
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M5 12l5 5L20 7"/></svg> Conectado`;
+        if (label) label.textContent = '✓ Conectado a Google Sheets';
+      } else {
+        btn.className = 'auth-btn';
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M15 3H19a2 2 0 012 2v14a2 2 0 01-2 2H15M10 17l5-5-5-5M15 12H3"/></svg> Conectar Google`;
+        if (label) label.textContent = 'Sin conexión';
+      }
+    }
 
-  const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const hoy = fechaHoy().replace(/-/g,'');
-  a.href = url;
-  a.download = `bitacora_${hoy}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-  toast(`${lista.length} registro(s) exportados`, 'ok');
-}
+    // ══════════════════════════════════════════
+    // GOOGLE SHEETS API
+    // ══════════════════════════════════════════
+    async function sheetsRequest(method, endpoint, body) {
+      if (!token) { toast('Primero conecta tu cuenta Google', 'warn'); return null; }
+      const base = 'https://sheets.googleapis.com/v4/spreadsheets/';
+      const res = await fetch(base + SHEET_ID + endpoint, {
+        method,
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Content-Type': 'application/json'
+        },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || 'Error API');
+      }
+      return res.json();
+    }
 
-// ════════════════════════════════════════════
-// RESUMEN
-// ════════════════════════════════════════════
-function renderResumen() {
-  const total = registros.length;
-  const hoy = fechaHoy();
-  const hoyCount = registros.filter(r => r.fecha === hoy).length;
-  const alarmasCount = registros.filter(r => r.alarma).length;
+    // Asegurar fila de encabezados
+    async function asegurarEncabezados() {
+      const rango = `${SHEET_NAME}!A1:K1`;
+      const datos = await sheetsRequest('GET', `/values/${encodeURIComponent(rango)}`);
+      const encabezados = ['Marca Temporal', 'Fecha', 'Jornada', 'Edificio', 'Piso', 'Operador', 'Especialidad Técnica', 'Evento / Información', 'Feedback', 'Tipo de Alarma', 'Servicio'];
+      if (!datos.values || datos.values[0]?.join('') !== encabezados.join('')) {
+        await sheetsRequest('PUT',
+          `/values/${encodeURIComponent(rango)}?valueInputOption=RAW`,
+          { values: [encabezados] }
+        );
+      }
+    }
 
-  const contarPor = campo => {
-    const m = {};
-    registros.forEach(r => { const v = r[campo]; if (v) m[v] = (m[v]||0)+1; });
-    return Object.entries(m).sort((a,b) => b[1]-a[1]);
-  };
+    async function appendFila(fila) {
+      await asegurarEncabezados();
+      await sheetsRequest('POST',
+        `/values/${encodeURIComponent(SHEET_NAME + '!A:K')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+        { values: [fila] }
+      );
+    }
 
-  const operadoresTop = contarPor('operador').slice(0,5);
-  const alarmasTop    = contarPor('alarma').slice(0,5);
-  const especialTop   = contarPor('especialidad').slice(0,5);
-  const edificioTop   = contarPor('edificio');
+    async function cargarSheet() {
+      if (!token) return;
+      try {
+        const datos = await sheetsRequest('GET',
+          `/values/${encodeURIComponent(SHEET_NAME + '!A:K')}`
+        );
+        const filas = datos.values || [];
+        // Ignorar fila de encabezados
+        const inicio = filas[0]?.[0] === 'Marca Temporal' ? 1 : 0;
+        registros = filas.slice(inicio).map((r, i) => ({
+          fila: i + inicio + 1, // número de fila en Sheets (1-based, +1 por header)
+          marcaTemporal: r[0] || '',
+          fecha: r[1] || '',
+          jornada: r[2] || '',
+          edificio: r[3] || '',
+          piso: r[4] || '',
+          operador: r[5] || '',
+          especialidad: r[6] || '',
+          evento: r[7] || '',
+          feedback: r[8] || '',
+          alarma: r[9] || '',
+          servicio: r[10] || '',
+        }));
+        document.getElementById('badge').textContent = registros.length;
+        renderTabla();
+        toast(`${registros.length} registro(s) cargados`, 'ok');
+      } catch (e) {
+        toast('Error al leer la hoja: ' + e.message, 'err');
+      }
+    }
 
-  const barChart = (datos, max) => datos.map(([k,v]) => `
-    <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
-      <div style="min-width:160px; font-size:12px; color:var(--texto); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(k)}">${esc(k)}</div>
-      <div style="flex:1; background:var(--gris-bg); border-radius:4px; height:18px; overflow:hidden;">
-        <div style="width:${Math.round(v/max*100)}%; background:var(--azul-mid); height:100%; border-radius:4px; transition:width .4s;"></div>
-      </div>
-      <div style="min-width:28px; text-align:right; font-size:12px; font-weight:600; color:var(--azul-mid);">${v}</div>
-    </div>
-  `).join('');
+    async function actualizarFila(fila, datos) {
+      const rango = `${SHEET_NAME}!A${fila}:K${fila}`;
+      await sheetsRequest('PUT',
+        `/values/${encodeURIComponent(rango)}?valueInputOption=RAW`,
+        { values: [datos] }
+      );
+    }
 
-  document.getElementById('resumen-contenido').innerHTML = `
-    <div class="stats-grid">
-      <div class="stat-card"><div class="lbl">Total Registros</div><div class="num">${total}</div></div>
-      <div class="stat-card"><div class="lbl">Hoy</div><div class="num">${hoyCount}</div></div>
-      <div class="stat-card"><div class="lbl">Con Alarma</div><div class="num">${alarmasCount}</div></div>
-      <div class="stat-card"><div class="lbl">Sin Alarma</div><div class="num">${total - alarmasCount}</div></div>
-    </div>
+    async function eliminarFilaSheet(fila) {
+      // Obtener sheetId primero
+      const meta = await sheetsRequest('GET', '?fields=sheets.properties');
+      const sheetId = meta.sheets?.find(s => s.properties.title === SHEET_NAME)?.properties.sheetId ?? 0;
+      await sheetsRequest('POST', ':batchUpdate', {
+        requests: [{
+          deleteDimension: {
+            range: { sheetId, dimension: 'ROWS', startIndex: fila - 1, endIndex: fila }
+          }
+        }]
+      });
+    }
 
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
-
-      <div class="card">
-        <div class="card-header"><h2>Por Operador</h2></div>
-        <div class="card-body">
-          ${operadoresTop.length ? barChart(operadoresTop, operadoresTop[0][1]) : '<p style="color:var(--gris-texto)">Sin datos</p>'}
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header"><h2>Por Especialidad</h2></div>
-        <div class="card-body">
-          ${especialTop.length ? barChart(especialTop, especialTop[0][1]) : '<p style="color:var(--gris-texto)">Sin datos</p>'}
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header"><h2>Por Tipo de Alarma</h2></div>
-        <div class="card-body">
-          ${alarmasTop.length ? barChart(alarmasTop, alarmasTop[0][1]) : '<p style="color:var(--gris-texto)">Sin alarmas registradas</p>'}
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header"><h2>Por Edificio</h2></div>
-        <div class="card-body">
-          ${edificioTop.length ? barChart(edificioTop, edificioTop[0][1]) : '<p style="color:var(--gris-texto)">Sin datos</p>'}
-        </div>
-      </div>
-
-    </div>
-  `;
-}
-
-// ════════════════════════════════════════════
-// CONFIGURACIÓN
-// ════════════════════════════════════════════
-function renderConfig() {
-  renderListaConfig('lista-operadores',     config.operadores,    'quitarOperador');
-  renderListaConfig('lista-especialidades', config.especialidades,'quitarEspecialidad');
-  renderListaConfig('lista-alarmas',        config.alarmas,       'quitarAlarma');
-  renderListaConfig('lista-servicios',      config.servicios,     'quitarServicio');
-}
-
-function renderListaConfig(contenedorId, lista, fnQuitar) {
-  const c = document.getElementById(contenedorId);
-  if (!c) return;
-  c.innerHTML = lista.map((item, i) => `
-    <div style="display:inline-flex; align-items:center; gap:4px; background:var(--azul-claro); border:1px solid var(--azul-borde); border-radius:999px; padding:3px 10px 3px 12px; font-size:12px; color:var(--azul);">
-      ${esc(item)}
-      <button onclick="${fnQuitar}(${i})" style="background:none;border:none;cursor:pointer;color:var(--azul-mid);padding:0;line-height:1;font-size:14px;margin-left:2px;">×</button>
-    </div>
-  `).join('');
-}
-
-async function guardarConfig() {
-  await guardarEnArchivo();
-  poblarSelects();
-  renderConfig();
-}
-
-function agregarOperador() {
-  const inp = document.getElementById('nuevo-operador');
-  const v = inp.value.trim();
-  if (!v) return;
-  config.operadores.push(v);
-  inp.value = '';
-  guardarConfig();
-}
-function quitarOperador(i) {
-  config.operadores.splice(i, 1);
-  guardarConfig();
-}
-function agregarEspecialidad() {
-  const inp = document.getElementById('nueva-especialidad');
-  const v = inp.value.trim();
-  if (!v) return;
-  config.especialidades.push(v);
-  inp.value = '';
-  guardarConfig();
-}
-function quitarEspecialidad(i) {
-  config.especialidades.splice(i, 1);
-  guardarConfig();
-}
-function agregarAlarma() {
-  const inp = document.getElementById('nueva-alarma');
-  const v = inp.value.trim();
-  if (!v) return;
-  config.alarmas.push(v);
-  inp.value = '';
-  guardarConfig();
-}
-function quitarAlarma(i) {
-  config.alarmas.splice(i, 1);
-  guardarConfig();
-}
-function agregarServicio() {
-  const inp = document.getElementById('nuevo-servicio');
-  const v = inp.value.trim();
-  if (!v) return;
-  config.servicios.push(v);
-  inp.value = '';
-  guardarConfig();
-}
-function quitarServicio(i) {
-  config.servicios.splice(i, 1);
-  guardarConfig();
-}
-
-// Enter en inputs de config
-['nuevo-operador','nueva-especialidad','nueva-alarma','nuevo-servicio'].forEach(id => {
-  document.getElementById(id)?.addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
+    // ══════════════════════════════════════════
+    // FORMULARIO
+    // ══════════════════════════════════════════
+    async function enviarFormulario(e) {
       e.preventDefault();
-      const fn = { 'nuevo-operador': agregarOperador, 'nueva-especialidad': agregarEspecialidad,
-        'nueva-alarma': agregarAlarma, 'nuevo-servicio': agregarServicio };
-      fn[id]?.();
+      if (!token) { toast('Conecta primero tu cuenta Google', 'warn'); return; }
+
+      const btn = document.getElementById('btn-guardar');
+      btn.disabled = true;
+      btn.innerHTML = `<div class="spinner"></div> Guardando…`;
+
+      const ts = new Date().toISOString();
+      const fila = [
+        ts,
+        document.getElementById('f-fecha').value,
+        document.getElementById('f-jornada').value,
+        document.getElementById('f-edificio').value,
+        document.getElementById('f-piso').value,
+        document.getElementById('f-operador').value,
+        document.getElementById('f-especialidad').value,
+        document.getElementById('f-evento').value.trim(),
+        document.getElementById('f-feedback').value.trim(),
+        document.getElementById('f-alarma').value,
+        document.getElementById('f-servicio').value,
+      ];
+
+      try {
+        await appendFila(fila);
+        registros.push({
+          fila: registros.length + 2,
+          marcaTemporal: fila[0], fecha: fila[1], jornada: fila[2],
+          edificio: fila[3], piso: fila[4], operador: fila[5],
+          especialidad: fila[6], evento: fila[7], feedback: fila[8],
+          alarma: fila[9], servicio: fila[10]
+        });
+        document.getElementById('badge').textContent = registros.length;
+        toast('Registro guardado en Google Sheets ✓', 'ok');
+        limpiar();
+      } catch (err) {
+        toast('Error al guardar: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><path d="M5 12l5 5L20 7"/></svg> Guardar en Google Sheets`;
+      }
     }
-  });
-});
 
-// ════════════════════════════════════════════
-// TOAST
-// ════════════════════════════════════════════
-let toastTimer = null;
-function toast(msg, tipo = 'ok') {
-  const el = document.getElementById('toast');
-  const icons = { ok: '✓', err: '✕', warn: '⚠' };
-  el.innerHTML = `<span>${icons[tipo]||'ℹ'}</span> ${msg}`;
-  el.className = `show ${tipo}`;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
-}
+    function limpiar() {
+      document.getElementById('form').reset();
+      document.getElementById('check-manual').checked = false;
+      document.getElementById('f-fecha').readOnly = false;
+      document.getElementById('f-fecha').value = hoy();
+    }
 
-// ════════════════════════════════════════════
-// INIT
-// ════════════════════════════════════════════
-(function init() {
-  document.getElementById('campo-fecha').value = fechaHoy();
-  document.getElementById('campo-fecha').readOnly = false;
-  poblarSelects();
-  actualizarBadge();
+    // ══════════════════════════════════════════
+    // TABLA
+    // ══════════════════════════════════════════
+    function filtrar() {
+      const b = (document.getElementById('ft-buscar').value || '').toLowerCase();
+      const d = document.getElementById('ft-desde').value;
+      const h = document.getElementById('ft-hasta').value;
+      const j = document.getElementById('ft-jornada').value;
+      const op = document.getElementById('ft-operador').value;
+      const ed = document.getElementById('ft-edificio').value;
+      return registros.filter(r => {
+        if (d && r.fecha < d) return false;
+        if (h && r.fecha > h) return false;
+        if (j && r.jornada !== j) return false;
+        if (op && r.operador !== op) return false;
+        if (ed && r.edificio !== ed) return false;
+        if (b) {
+          const txt = [r.evento, r.feedback, r.operador, r.servicio, r.alarma, r.edificio, r.piso].join(' ').toLowerCase();
+          if (!txt.includes(b)) return false;
+        }
+        return true;
+      });
+    }
 
-  if (!window.showDirectoryPicker) {
-    mostrarEstadoArchivo('err',
-      'Tu navegador no soporta la File System Access API. Usa Chrome o Edge versión 86+.');
-  } else {
-    mostrarEstadoArchivo('warn',
-      'Sin carpeta conectada. Ve a Configuración y haz clic en "Conectar carpeta" para iniciar.');
-  }
-})();
-</script>
+    function renderTabla() {
+      const lista = filtrar();
+      const tbody = document.getElementById('tbody');
+      const empty = document.getElementById('empty-state');
+      document.getElementById('info-count').textContent =
+        `Mostrando ${lista.length} de ${registros.length} registro(s)`;
+
+      if (!lista.length) {
+        tbody.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+      tbody.innerHTML = lista.map((r, i) => `
+    <tr>
+      <td class="mono" style="color:var(--gris-muted)">${i + 1}</td>
+      <td class="mono" style="white-space:nowrap">${fmtFecha(r.fecha)}</td>
+      <td><span class="badge ${r.jornada.toLowerCase()}">${r.jornada}</span></td>
+      <td style="text-align:center;font-weight:600">${esc(r.edificio)}</td>
+      <td style="text-align:center">${esc(r.piso)}</td>
+      <td style="white-space:nowrap">${esc(r.operador)}</td>
+      <td style="font-size:12px;white-space:nowrap">${esc(r.especialidad)}</td>
+      <td>${r.alarma ? `<span class="badge alarma">${esc(r.alarma)}</span>` : '<span style="color:var(--gris-borde)">—</span>'}</td>
+      <td class="wrap" style="font-size:12px">${esc(r.servicio) || '<span style="color:var(--gris-borde)">—</span>'}</td>
+      <td class="wrap">${esc(r.evento)}</td>
+      <td class="wrap" style="font-size:12px;color:var(--texto-sec)">${esc(r.feedback) || '—'}</td>
+      <td>
+        <div class="acciones">
+          <button class="btn btn-ghost btn-sm btn-icon" title="Editar" onclick="abrirEdicion(${r.fila})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="btn btn-danger btn-sm btn-icon" title="Eliminar" onclick="eliminar(${r.fila})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+    }
+
+    function limpiarFiltros() {
+      ['ft-buscar', 'ft-desde', 'ft-hasta'].forEach(id => document.getElementById(id).value = '');
+      ['ft-jornada', 'ft-operador', 'ft-edificio'].forEach(id => document.getElementById(id).value = '');
+      renderTabla();
+    }
+
+    function fmtFecha(f) {
+      if (!f) return '—';
+      const [y, m, d] = f.split('-');
+      return `${d}/${m}/${y}`;
+    }
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // ══════════════════════════════════════════
+    // ELIMINAR
+    // ══════════════════════════════════════════
+    async function eliminar(fila) {
+      if (!confirm('¿Eliminar este registro permanentemente de Google Sheets?')) return;
+      if (!token) { toast('Conecta primero tu cuenta Google', 'warn'); return; }
+      try {
+        await eliminarFilaSheet(fila);
+        registros = registros.filter(r => r.fila !== fila);
+        // Reindexar filas
+        registros.forEach((r, i) => r.fila = i + 2);
+        document.getElementById('badge').textContent = registros.length;
+        renderTabla();
+        toast('Registro eliminado', 'ok');
+      } catch (e) {
+        toast('Error al eliminar: ' + e.message, 'err');
+      }
+    }
+
+    // ══════════════════════════════════════════
+    // EDICIÓN
+    // ══════════════════════════════════════════
+    function opts(lista, sel, vacio = '— Seleccionar —') {
+      return `<option value="">${vacio}</option>` +
+        lista.map(v => `<option${v === sel ? ' selected' : ''}>${esc(v)}</option>`).join('');
+    }
+    function optsFixed(arr, sel) {
+      return `<option value="">— Seleccionar —</option>` +
+        arr.map(v => `<option${v === sel ? ' selected' : ''}>${v}</option>`).join('');
+    }
+
+    function abrirEdicion(fila) {
+      const r = registros.find(r => r.fila === fila);
+      if (!r) return;
+      editandoFila = fila;
+      document.getElementById('modal-grid').innerHTML = `
+    <div class="fg"><label>Fecha</label><input type="date" id="e-fecha" value="${r.fecha}"></div>
+    <div class="fg"><label>Jornada</label><select id="e-jornada"><option value="">—</option><option${r.jornada === 'Diurno' ? ' selected' : ''}>Diurno</option><option${r.jornada === 'Nocturno' ? ' selected' : ''}>Nocturno</option></select></div>
+    <div class="fg"><label>Operador</label><select id="e-operador">${opts(cfg.operadores, r.operador)}</select></div>
+    <div class="fg"><label>Especialidad</label><select id="e-especialidad">${opts(cfg.especialidades, r.especialidad)}</select></div>
+    <div class="fg"><label>Edificio</label><select id="e-edificio">${optsFixed(['A', 'B', 'C', 'D', 'E', 'F', 'I', 'J', 'K'], r.edificio)}</select></div>
+    <div class="fg"><label>Piso</label><select id="e-piso">${optsFixed(['-1', '1', '2', '3', '4', '5', '6', 'Helipuerto'], r.piso)}</select></div>
+    <div class="fg"><label>Tipo de Alarma</label><select id="e-alarma">${opts(cfg.alarmas, r.alarma, '— Sin alarma —')}</select></div>
+    <div class="fg"><label>Servicio</label><select id="e-servicio">${opts(cfg.servicios, r.servicio, '— Sin servicio —')}</select></div>
+    <div class="fg full"><label>Evento / Información</label><textarea id="e-evento">${esc(r.evento)}</textarea></div>
+    <div class="fg full"><label>Feedback</label><textarea id="e-feedback" style="min-height:58px">${esc(r.feedback)}</textarea></div>
+  `;
+      document.getElementById('overlay').classList.add('open');
+    }
+
+    function cerrarModal() {
+      document.getElementById('overlay').classList.remove('open');
+      editandoFila = null;
+    }
+
+    async function guardarEdicion() {
+      if (!token) { toast('Conecta primero tu cuenta Google', 'warn'); return; }
+      const r = registros.find(r => r.fila === editandoFila);
+      if (!r) return;
+
+      const btn = document.getElementById('btn-guardar-edicion');
+      btn.disabled = true;
+      btn.innerHTML = `<div class="spinner" style="border-top-color:#fff"></div> Guardando…`;
+
+      const datos = [
+        r.marcaTemporal,
+        document.getElementById('e-fecha').value,
+        document.getElementById('e-jornada').value,
+        document.getElementById('e-edificio').value,
+        document.getElementById('e-piso').value,
+        document.getElementById('e-operador').value,
+        document.getElementById('e-especialidad').value,
+        document.getElementById('e-evento').value.trim(),
+        document.getElementById('e-feedback').value.trim(),
+        document.getElementById('e-alarma').value,
+        document.getElementById('e-servicio').value,
+      ];
+
+      try {
+        await actualizarFila(editandoFila, datos);
+        Object.assign(r, {
+          fecha: datos[1], jornada: datos[2], edificio: datos[3], piso: datos[4],
+          operador: datos[5], especialidad: datos[6], evento: datos[7],
+          feedback: datos[8], alarma: datos[9], servicio: datos[10]
+        });
+        cerrarModal();
+        renderTabla();
+        toast('Registro actualizado en Google Sheets ✓', 'ok');
+      } catch (e) {
+        toast('Error al actualizar: ' + e.message, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><path d="M5 12l5 5L20 7"/></svg> Guardar cambios`;
+      }
+    }
+
+    document.getElementById('overlay').addEventListener('click', e => { if (e.target === e.currentTarget) cerrarModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
+
+    // ══════════════════════════════════════════
+    // EXPORTAR CSV
+    // ══════════════════════════════════════════
+    function exportarCSV() {
+      const lista = filtrar();
+      if (!lista.length) { toast('Sin registros para exportar', 'warn'); return; }
+      const cols = ['Marca Temporal', 'Fecha', 'Jornada', 'Edificio', 'Piso', 'Operador', 'Especialidad Técnica', 'Evento / Información', 'Feedback', 'Tipo de Alarma', 'Servicio'];
+      const rows = [cols, ...lista.map(r => [r.marcaTemporal, fmtFecha(r.fecha), r.jornada, r.edificio, r.piso, r.operador, r.especialidad, r.evento, r.feedback, r.alarma, r.servicio])];
+      const csv = rows.map(r => r.map(v => `"${(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `bitacora_${hoy().replace(/-/g, '')}.csv` });
+      a.click(); URL.revokeObjectURL(a.href);
+      toast(`${lista.length} registro(s) exportados a CSV`, 'ok');
+    }
+
+    // ══════════════════════════════════════════
+    // RESUMEN
+    // ══════════════════════════════════════════
+    function renderResumen() {
+      const total = registros.length;
+      const hoyStr = hoy();
+      const hoyN = registros.filter(r => r.fecha === hoyStr).length;
+      const conAl = registros.filter(r => r.alarma).length;
+
+      const top = (campo, n = 5) => {
+        const m = {};
+        registros.forEach(r => { const v = r[campo]; if (v) m[v] = (m[v] || 0) + 1; });
+        return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n);
+      };
+
+      const barras = (datos) => {
+        if (!datos.length) return '<p style="color:var(--gris-muted);font-size:13px;">Sin datos</p>';
+        const max = datos[0][1];
+        return datos.map(([k, v]) => `
+      <div class="bar-row">
+        <div class="bar-label" title="${esc(k)}">${esc(k)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v / max * 100)}%"></div></div>
+        <div class="bar-val">${v}</div>
+      </div>
+    `).join('');
+      };
+
+      document.getElementById('resumen-body').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat"><div class="lbl">Total registros</div><div class="num">${total}</div></div>
+      <div class="stat"><div class="lbl">Hoy</div><div class="num">${hoyN}</div></div>
+      <div class="stat"><div class="lbl">Con alarma</div><div class="num">${conAl}</div></div>
+      <div class="stat"><div class="lbl">Sin alarma</div><div class="num">${total - conAl}</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="card"><div class="card-head"><h2>Por Operador</h2></div><div class="card-body">${barras(top('operador'))}</div></div>
+      <div class="card"><div class="card-head"><h2>Por Especialidad</h2></div><div class="card-body">${barras(top('especialidad'))}</div></div>
+      <div class="card"><div class="card-head"><h2>Por Tipo de Alarma</h2></div><div class="card-body">${barras(top('alarma'))}</div></div>
+      <div class="card"><div class="card-head"><h2>Por Edificio</h2></div><div class="card-body">${barras(top('edificio', 9))}</div></div>
+    </div>
+  `;
+    }
+
+    // ══════════════════════════════════════════
+    // CONFIGURACIÓN DINÁMICA
+    // ══════════════════════════════════════════
+    function renderConfig() {
+      renderTags('tags-operadores', cfg.operadores, 'operadores');
+      renderTags('tags-especialidades', cfg.especialidades, 'especialidades');
+      renderTags('tags-alarmas', cfg.alarmas, 'alarmas');
+      renderTags('tags-servicios', cfg.servicios, 'servicios');
+    }
+
+    function renderTags(contenedor, lista, clave) {
+      document.getElementById(contenedor).innerHTML = lista.map((v, i) => `
+    <div class="tag">${esc(v)}
+      <button onclick="quitar('${clave}',${i})" title="Eliminar">×</button>
+    </div>
+  `).join('');
+    }
+
+    function agregar(clave, inputId) {
+      const inp = document.getElementById(inputId);
+      const v = inp.value.trim();
+      if (!v) return;
+      cfg[clave].push(v);
+      inp.value = '';
+      guardarCfg();
+      poblarSelects();
+      renderConfig();
+    }
+
+    function quitar(clave, i) {
+      cfg[clave].splice(i, 1);
+      guardarCfg();
+      poblarSelects();
+      renderConfig();
+    }
+
+    // Enter en inputs de config
+    ['inp-operador', 'inp-especialidad', 'inp-alarma', 'inp-servicio'].forEach(id => {
+      document.getElementById(id)?.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const map = { 'inp-operador': 'operadores', 'inp-especialidad': 'especialidades', 'inp-alarma': 'alarmas', 'inp-servicio': 'servicios' };
+        agregar(map[id], id);
+      });
+    });
+
+    // ══════════════════════════════════════════
+    // POBLAR SELECTS
+    // ══════════════════════════════════════════
+    function poblarSelect(id, lista, vacio = '— Seleccionar —') {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = el.value;
+      el.innerHTML = `<option value="">${vacio}</option>` +
+        lista.map(v => `<option>${esc(v)}</option>`).join('');
+      if (val) el.value = val;
+    }
+
+    function poblarSelects() {
+      poblarSelect('f-operador', cfg.operadores);
+      poblarSelect('f-especialidad', cfg.especialidades);
+      poblarSelect('f-alarma', cfg.alarmas, '— Sin alarma —');
+      poblarSelect('f-servicio', cfg.servicios, '— Sin servicio —');
+      poblarSelect('ft-operador', cfg.operadores, 'Todos los operadores');
+    }
+
+    // ══════════════════════════════════════════
+    // TOAST
+    // ══════════════════════════════════════════
+    function setStatusBar(tipo, msg) {
+      document.getElementById('status-bar').innerHTML =
+        `<div class="alert ${tipo}"><div class="dot"></div>${msg}</div>`;
+    }
+
+    let toastTm;
+    function toast(msg, tipo = 'ok') {
+      const el = document.getElementById('toast');
+      const ic = { ok: '✓', err: '✕', warn: '⚠' };
+      el.innerHTML = `<span>${ic[tipo] || 'ℹ'}</span>${msg}`;
+      el.className = `show ${tipo}`;
+      clearTimeout(toastTm);
+      toastTm = setTimeout(() => el.classList.remove('show'), 3500);
+    }
+
+    // ══════════════════════════════════════════
+    // INIT
+    // ══════════════════════════════════════════
+    (function init() {
+      document.getElementById('f-fecha').value = hoy();
+      poblarSelects();
+      setStatusBar('warn', 'Sin conexión a Google. Haz clic en <strong>Conectar Google</strong> en la barra superior para comenzar.');
+    })();
+  </script>
 </body>
+
 </html>
